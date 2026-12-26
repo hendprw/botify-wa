@@ -516,6 +516,10 @@ export class Dugong {
       await this.relayMessage(jid, img.message, {
         messageId: img.key.id,
       });
+      // Anti-ban pacing between album items to avoid zero-delay relay burst
+      if (array.length > 1) {
+        await new Promise((r) => setTimeout(r, 250 + Math.floor(Math.random() * 150)));
+      }
     }
     return album;
   }
@@ -634,7 +638,10 @@ export class Dugong {
     for (const id of jids) {
       if (isJidGroup(id)) {
         try {
-          const metadata = await this.sock.groupMetadata(id);
+          const metadata =
+            (this.config?.cachedGroupMetadata
+              ? await this.config.cachedGroupMetadata(id)
+              : null) || (await this.sock.groupMetadata(id));
           metadata.participants.forEach((p) =>
             allUsers.add(jidNormalizedUser(p.id)),
           );

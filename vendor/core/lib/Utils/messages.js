@@ -26,6 +26,7 @@ import {
 import {
   downloadContentFromMessage,
   encryptedStream,
+  extractImageThumb,
   generateThumbnail,
   getAudioDuration,
   getAudioWaveform,
@@ -629,6 +630,98 @@ export const generateWAMessageContent = async (message, options) => {
         limitSharingSettingTimestamp: Date.now(),
         initiatedByMe: true,
       },
+    };
+  } else if (hasNonNullishProperty(message, "buttonLocation")) {
+    const buttonLocation = message.buttonLocation || {};
+    const thumbInput = buttonLocation.thumbnail;
+    let thumb;
+    if (thumbInput) {
+      thumb = await processLocationThumbnail(thumbInput);
+    }
+    const locationMessage = proto.Message.LocationMessage.create({
+      degreesLatitude: buttonLocation.latitude || 0,
+      degreesLongitude: buttonLocation.longitude || 0,
+      name: buttonLocation.title || buttonLocation.text || "",
+      address: buttonLocation.address || "",
+      jpegThumbnail: thumb,
+    });
+    const buttons = (buttonLocation.buttons || []).map((btn) =>
+      proto.Message.ButtonsMessage.Button.create({
+        buttonId: btn.id || btn.buttonId || "",
+        buttonText: proto.Message.ButtonsMessage.Button.ButtonText.create({
+          displayText: btn.text || btn.buttonText?.displayText || "",
+        }),
+        type: btn.type && typeof btn.type === "number" ? btn.type : 1,
+        ...(btn.type === "single_select" || btn.nativeFlowInfo
+          ? {
+              nativeFlowInfo:
+                proto.Message.ButtonsMessage.Button.NativeFlowInfo.create({
+                  name: btn.nativeFlowInfo?.name || "single_select",
+                  paramsJson:
+                    btn.nativeFlowInfo?.paramsJson ||
+                    JSON.stringify(
+                      btn.params || { title: btn.text, sections: [] }
+                    ),
+                }),
+            }
+          : {}),
+      })
+    );
+    m = {
+      buttonsMessage: proto.Message.ButtonsMessage.create({
+        locationMessage,
+        contentText: buttonLocation.text || "",
+        footerText: buttonLocation.footer || "",
+        buttons,
+        headerType: 6,
+        viewOnce: !!buttonLocation.viewOnce,
+      }),
+    };
+  } else if (hasNonNullishProperty(message, "buttonsMessage")) {
+    const bm = message.buttonsMessage;
+    let locationMessage;
+    if (bm.locationMessage) {
+      const loc = bm.locationMessage;
+      const thumbInput = loc.jpegThumbnail || loc.thumbnail;
+      let thumb;
+      if (thumbInput) {
+        thumb = await processLocationThumbnail(thumbInput);
+      }
+      locationMessage = proto.Message.LocationMessage.create({
+        degreesLatitude: loc.degreesLatitude || 0,
+        degreesLongitude: loc.degreesLongitude || 0,
+        name: loc.name || "",
+        address: loc.address || "",
+        jpegThumbnail: thumb,
+      });
+    }
+    const buttons = (bm.buttons || []).map((btn) =>
+      proto.Message.ButtonsMessage.Button.create({
+        buttonId: btn.buttonId || btn.id || "",
+        buttonText: proto.Message.ButtonsMessage.Button.ButtonText.create({
+          displayText: btn.buttonText?.displayText || btn.text || "",
+        }),
+        type: btn.type && typeof btn.type === "number" ? btn.type : 1,
+        nativeFlowInfo: btn.nativeFlowInfo
+          ? proto.Message.ButtonsMessage.Button.NativeFlowInfo.create({
+              name: btn.nativeFlowInfo.name || "",
+              paramsJson:
+                typeof btn.nativeFlowInfo.paramsJson === "string"
+                  ? btn.nativeFlowInfo.paramsJson
+                  : JSON.stringify(btn.nativeFlowInfo.paramsJson || {}),
+            })
+          : undefined,
+      })
+    );
+    m = {
+      buttonsMessage: proto.Message.ButtonsMessage.create({
+        locationMessage,
+        contentText: bm.contentText || "",
+        footerText: bm.footerText || "",
+        buttons,
+        headerType: bm.headerType || (locationMessage ? 6 : 1),
+        viewOnce: !!bm.viewOnce,
+      }),
     };
   } else if (hasNonNullishProperty(message, "stickerPack")) {
     const { zip } = await import("fflate").then((m) => m);
@@ -1236,5 +1329,46 @@ export const assertMediaContent = (content) => {
     });
   }
   return mediaContent;
+};
+
+/** Thumbnail JPEG untuk lokasi di buttonsMessage (port levvleys / refrensiutama) */
+export const processLocationThumbnail = async (input, options = {}) => {
+  const { maxWidth = 300 } = options;
+  let buffer;
+
+  if (typeof input === "string") {
+    input = input.trim();
+    // Normalisasi typo umum pada URL (mis. hhttps://, htps://, ttps://, https:/)
+    input = input
+      .replace(/^h+(https?:\/\/)/i, "$1")
+      .replace(/^h+t+p+s?:\/\//i, (m) => m.toLowerCase().includes("s") ? "https://" : "http://")
+      .replace(/^t+p+s?:\/\//i, (m) => m.toLowerCase().includes("s") ? "https://" : "http://")
+      .replace(/^(https?):\/([^\/])/i, "$1://$2");
+  }
+
+  if (typeof input === "string" && /^https?:\/\//i.test(input)) {
+    const resp = await fetch(input);
+    if (!resp.ok) {
+      throw new Error(`Failed to fetch thumbnail from ${input}: ${resp.status}`);
+    }
+    buffer = Buffer.from(await resp.arrayBuffer());
+  } else if (typeof input === "string") {
+    const stat = await fs.stat(input).catch(() => null);
+    if (!stat) {
+      throw new Error(`File thumbnail tidak ditemukan di path "${input}". Jika ini adalah URL, pastikan diawali dengan http:// atau https://`);
+    }
+    buffer = await fs.readFile(input);
+  } else if (Buffer.isBuffer(input) || input instanceof Uint8Array) {
+    buffer = Buffer.isBuffer(input) ? input : Buffer.from(input);
+  } else {
+    throw new Error("thumbnail must be URL, path or Buffer");
+  }
+
+  try {
+    const res = await extractImageThumb(buffer, maxWidth);
+    return res.buffer || buffer;
+  } catch {
+    return buffer;
+  }
 };
 //# sourceMappingURL=messages.js.map

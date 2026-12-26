@@ -9,50 +9,57 @@ import { antiSpam }   from "../middlewares/antiSpam.js";
  * Registers Botify's built-in middlewares onto `this.plugins`, in the
  * order the framework guarantees:
  *
- *   1. logger      — log first so every attempt is recorded, even blocked ones
+ *   1. logger      — non-blocking fire-and-forget log (skipped when disabled)
  *   2. antiSpam    — global rate limit before any per-command check
  *   3. permission  — owner / admin gate
  *   4. cooldown    — per-user per-command throttle
  *   (user middlewares added via bot.use() run after all of the above)
- *
- * Called once from the Bot constructor, after `this.options` has been
- * normalized and `this.plugins` has been created.
  */
 export const registerBuiltinsMethods = {
   _registerBuiltinMiddlewares() {
-    this.plugins.use(
-      logger({
-        enabled: this.options.logger.enabled,
-        showPn:  this.options.logger.showPn,
-        logFn:   this.options.logger.logFn,
-        format:  this.options.logger.format,
-      })
-    );
+    if (this.options.logger.enabled !== false) {
+      const defaultLogFn = (line) => {
+        if (this.cli?._active || this.dashboard) {
+          this._recordLog("cmd", line);
+        } else {
+          console.log(line);
+        }
+      };
 
-    if (this.options.antiSpam.enabled) {
       this.plugins.use(
-        antiSpam({
-          windowMs:    this.options.antiSpam.windowMs,
-          maxMessages: this.options.antiSpam.maxMessages,
-          message:     this.options.antiSpam.message,
+        logger({
+          enabled: true,
+          showPn:  this.options.logger.showPn,
+          logFn:   this.options.logger.logFn ?? defaultLogFn,
+          format:  this.options.logger.format,
         })
       );
+    }
+
+    if (this.options.antiSpam.enabled) {
+      const antiSpamMw = antiSpam({
+        windowMs:    this.options.antiSpam.windowMs,
+        maxMessages: this.options.antiSpam.maxMessages,
+        message:     this.options.antiSpam.message,
+      });
+      if (antiSpamMw.dispose) this._disposers?.push(antiSpamMw.dispose);
+      this.plugins.use(antiSpamMw);
     }
 
     this.plugins.use(
       permission({
         ownerMessage: this.options.permissionMessages.owner,
-        adminMessage:  this.options.permissionMessages.admin,
+        adminMessage: this.options.permissionMessages.admin,
         emitEvent: (ctx, reason) => this._emit("noPermission", ctx, reason),
       })
     );
 
-    this.plugins.use(
-      cooldown({
-        defaultCooldown: this.options.defaultCooldown,
-        message:         this.options.cooldownMessage,
-        emitEvent: (ctx, remainingMs) => this._emit("cooldown", ctx, remainingMs),
-      })
-    );
+    const cooldownMw = cooldown({
+      defaultCooldown: this.options.defaultCooldown,
+      message:         this.options.cooldownMessage,
+      emitEvent: (ctx, remainingMs) => this._emit("cooldown", ctx, remainingMs),
+    });
+    if (cooldownMw.dispose) this._disposers?.push(cooldownMw.dispose);
+    this.plugins.use(cooldownMw);
   },
 };

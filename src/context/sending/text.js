@@ -65,11 +65,20 @@ export const textSendingMethods = {
         'sendCard() requires a "url" — WhatsApp only renders the preview box when the message text contains a matching link. Use sendButtons({ location, thumbnail }, …) instead if you need a card with no visible link.'
       );
     }
-    const jpegThumbnail = await resolveThumbnail(thumbnail, thumbnailWidth);
+    // Fetch remote HTTP thumbnail URL once and reuse Buffer for both embedded & HQ upload
+    let thumbSource = thumbnail;
+    if (typeof thumbnail === "string" && /^https?:\/\//i.test(thumbnail.trim())) {
+      const res = await fetch(thumbnail.trim(), { signal: AbortSignal.timeout(10_000) });
+      if (!res.ok) {
+        throw new Error(`Failed to fetch thumbnail from ${thumbnail}: ${res.status}`);
+      }
+      thumbSource = Buffer.from(await res.arrayBuffer());
+    }
+    const jpegThumbnail = await resolveThumbnail(thumbSource, thumbnailWidth);
     let highQualityThumbnail;
     if (highQuality) {
       try {
-        highQualityThumbnail = await resolveHighQualityThumbnail(this.sock, thumbnail);
+        highQualityThumbnail = await resolveHighQualityThumbnail(this.sock, thumbSource);
       } catch (err) {
         this.sock?.logger?.debug?.(
           { err },

@@ -97,3 +97,5 @@ creds.json
 *.bak
 *.old
 *.tmp
+# Reference source (local only)
+refrensi-utama/

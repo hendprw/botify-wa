@@ -253,7 +253,7 @@ export const addTransactionCapability = (state, logger, { maxCommitRetries, dela
                         return result;
                     }
                     catch (error) {
-                        logger.error({ error }, 'transaction failed, rolling back');
+                        logger.debug({ error }, 'transaction failed, rolling back');
                         throw error;
                     }
                 });

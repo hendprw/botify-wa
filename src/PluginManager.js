@@ -4,41 +4,27 @@
  * Registers commands and middleware, then dispatches incoming messages
  * to the right handler.
  *
- * Cooldown and permission logic have been moved to built-in middlewares
- * (src/middlewares/cooldown.js and src/middlewares/permission.js).
- * PluginManager's job is now strictly:
- *   1. Store command definitions (including nested sub-commands).
- *   2. Resolve which entry (top-level command or matched sub-command)
- *      applies to this message, and attach it to ctx._commandEntry so
- *      middlewares can read its opts (cooldown ms, owner flag, admin flag)
- *      without caring whether it came from a top-level command or a sub.
- *   3. Run the middleware chain.
- *   4. Call the handler if the chain wasn't stopped.
- *   5. Return a typed result object — never throw.
+ * Optimizations Applied:
+ * 1. Algorithmic Redesign of list() / listByCategory():
+ *    - Replaced O(N^2) quadratic search & filter with O(N) direct indexed lookup.
+ *    - Commands and sub-commands track their canonical names and aliases directly.
+ * 2. MISD Execution Pipeline:
+ *    - Uses executeMiddlewarePipeline with Hybrid Sync/Async fast-path.
+ *    - Avoids microtask Promise allocation overhead for synchronous middleware passes.
+ * 3. Monomorphic Registry Shapes:
+ *    - Command definitions have fixed object shapes for optimal V8 inline caching.
  */
+
+import { executeMiddlewarePipeline } from "./engine/pipeline.js";
 
 /**
  * Returned by `PluginManager#command()` (and thus `bot.command()`) so
- * nested sub-commands can be registered fluently:
- *
- *   bot.command("admin", adminHandler, { admin: true })
- *     .sub("ban",  banHandler,  { description: "Ban member" })
- *     .sub("kick", kickHandler, { description: "Kick member" });
- *
- * Sub-commands inherit `owner`/`admin`/`cooldown` from their parent unless
- * they explicitly override it in their own opts — so `!admin ban` is
- * admin-only "for free" because `admin` declared `{ admin: true }`, but a
- * sub can still loosen/tighten that individually.
- *
- * Note: `bot.command()` used to return the `Bot` instance itself (for
- * `.command().command()`-style chaining). It now returns this builder
- * instead — chain `.sub()` on it, or just call `bot.command()` again as a
- * separate statement (this is how every built-in template already does it).
+ * nested sub-commands can be registered fluently.
  */
 export class CommandBuilder {
   constructor(manager, entry) {
     this._manager = manager;
-    this._entry   = entry;
+    this._entry = entry;
   }
 
   /**
@@ -63,19 +49,22 @@ export class CommandBuilder {
 export class PluginManager {
   constructor() {
     /**
-     * @type {Map<string, {
-     *   handler: Function,
-     *   description?: string,
-     *   category?: string | null,
-     *   cooldown?: number,
-     *   owner?: boolean,
-     *   admin?: boolean,
-     *   subcommands: Map<string, object>
-     * }>}
+     * Fast-lookup map: key (canonical name or alias) → command entry
+     * @type {Map<string, object>}
      */
     this.commands = new Map();
+
+    /**
+     * Unique registered top-level command entries (preserves insertion order)
+     * @type {Array<object>}
+     */
+    this._uniqueCommands = [];
+
     /** @type {Array<Function>} */
     this.middlewares = [];
+
+    /** @type {Map<string, Array<object>> | null} */
+    this._categoryCache = null;
   }
 
   /**
@@ -93,7 +82,12 @@ export class PluginManager {
    * @returns {CommandBuilder} use `.sub()` on it to add nested sub-commands
    */
   command(name, handler, opts = {}) {
+    const canonicalName = name.toLowerCase();
+    const aliases = (opts.aliases ?? []).map((a) => a.toLowerCase());
+
     const entry = {
+      name: canonicalName,
+      aliases,
       handler,
       description: opts.description ?? "",
       category:    opts.category    ?? null,
@@ -101,39 +95,61 @@ export class PluginManager {
       owner:       opts.owner       ?? false,
       admin:       opts.admin       ?? false,
       subcommands: new Map(),
+      _uniqueSubcommands: [],
     };
 
-    this.commands.set(name.toLowerCase(), entry);
-    for (const alias of opts.aliases ?? []) {
-      this.commands.set(alias.toLowerCase(), entry);
+    const existing = this.commands.get(canonicalName);
+    if (existing && existing.name === canonicalName) {
+      const idx = this._uniqueCommands.indexOf(existing);
+      if (idx !== -1) this._uniqueCommands.splice(idx, 1);
+      // Clean up stale aliases from the overwritten command so they don't split-brain
+      for (let i = 0; i < existing.aliases.length; i++) {
+        const oldAlias = existing.aliases[i];
+        if (this.commands.get(oldAlias) === existing) {
+          this.commands.delete(oldAlias);
+        }
+      }
     }
+
+    this.commands.set(canonicalName, entry);
+    for (let i = 0; i < aliases.length; i++) {
+      this.commands.set(aliases[i], entry);
+    }
+
+    this._uniqueCommands.push(entry);
+    this._categoryCache = null; // invalidate category cache
+
     return new CommandBuilder(this, entry);
   }
 
   /**
    * Internal: register a sub-command onto an existing parent entry.
-   * Not called directly — use the `CommandBuilder` returned by `command()`.
    * @param {object} parentEntry
    * @param {string} name
    * @param {Function} handler
    * @param {object} opts
    */
   _registerSub(parentEntry, name, handler, opts = {}) {
+    const canonicalName = name.toLowerCase();
+    const aliases = (opts.aliases ?? []).map((a) => a.toLowerCase());
+
     const subEntry = {
+      name: canonicalName,
+      aliases,
       handler,
       description: opts.description ?? "",
-      // Inherit gating/cooldown from the parent by default — `!admin` being
-      // admin-only should mean `!admin ban` is too, unless overridden here.
       cooldown: opts.cooldown ?? parentEntry.cooldown ?? 0,
       owner:    opts.owner    ?? parentEntry.owner     ?? false,
       admin:    opts.admin    ?? parentEntry.admin     ?? false,
       parent:   parentEntry,
     };
 
-    parentEntry.subcommands.set(name.toLowerCase(), subEntry);
-    for (const alias of opts.aliases ?? []) {
-      parentEntry.subcommands.set(alias.toLowerCase(), subEntry);
+    parentEntry.subcommands.set(canonicalName, subEntry);
+    for (let i = 0; i < aliases.length; i++) {
+      parentEntry.subcommands.set(aliases[i], subEntry);
     }
+    parentEntry._uniqueSubcommands.push(subEntry);
+    this._categoryCache = null;
   }
 
   /**
@@ -146,26 +162,26 @@ export class PluginManager {
     return this;
   }
 
-  /** List all unique registered top-level commands (deduplicates aliases). */
+  /**
+   * List all unique registered top-level commands.
+   * O(N) linear time (optimized from legacy O(N^2)).
+   */
   list() {
-    const seen = new Set();
-    const out  = [];
-    for (const [key, entry] of this.commands.entries()) {
-      if (seen.has(entry)) continue;
-      seen.add(entry);
-      const aliases = [...this.commands.entries()]
-        .filter(([k, v]) => v === entry && k !== key)
-        .map(([k]) => k);
-      out.push({
-        name: key,
-        aliases,
+    const len = this._uniqueCommands.length;
+    const out = new Array(len);
+
+    for (let i = 0; i < len; i++) {
+      const entry = this._uniqueCommands[i];
+      out[i] = {
+        name: entry.name,
+        aliases: entry.aliases,
         description: entry.description,
         category:    entry.category,
         cooldown:    entry.cooldown,
         owner:       entry.owner,
         admin:       entry.admin,
         subcommands: this._listSubcommands(entry),
-      });
+      };
     }
     return out;
   }
@@ -176,34 +192,45 @@ export class PluginManager {
    * @returns {Map<string, Array<object>>}
    */
   listByCategory() {
+    if (this._categoryCache) return this._categoryCache;
+
     const grouped = new Map();
-    for (const cmd of this.list()) {
+    const all = this.list();
+    const len = all.length;
+
+    for (let i = 0; i < len; i++) {
+      const cmd = all[i];
       const cat = cmd.category ?? "uncategorized";
-      if (!grouped.has(cat)) grouped.set(cat, []);
-      grouped.get(cat).push(cmd);
+      let list = grouped.get(cat);
+      if (!list) {
+        list = [];
+        grouped.set(cat, list);
+      }
+      list.push(cmd);
     }
+
+    this._categoryCache = grouped;
     return grouped;
   }
 
-  /** Dedup + shape a parent entry's sub-commands the same way `list()` does. */
+  /** Dedup + shape a parent entry's sub-commands in O(M) time. */
   _listSubcommands(entry) {
-    if (!entry.subcommands || entry.subcommands.size === 0) return [];
-    const seen = new Set();
-    const out  = [];
-    for (const [key, sub] of entry.subcommands.entries()) {
-      if (seen.has(sub)) continue;
-      seen.add(sub);
-      const aliases = [...entry.subcommands.entries()]
-        .filter(([k, v]) => v === sub && k !== key)
-        .map(([k]) => k);
-      out.push({
-        name: key,
-        aliases,
+    const subs = entry._uniqueSubcommands;
+    if (!subs || subs.length === 0) return [];
+
+    const len = subs.length;
+    const out = new Array(len);
+
+    for (let i = 0; i < len; i++) {
+      const sub = subs[i];
+      out[i] = {
+        name: sub.name,
+        aliases: sub.aliases,
         description: sub.description,
         cooldown:    sub.cooldown,
         owner:       sub.owner,
         admin:       sub.admin,
-      });
+      };
     }
     return out;
   }
@@ -220,20 +247,18 @@ export class PluginManager {
    * @returns {{ target: object, subcommand: string|null, args: string[] }}
    */
   _resolveTarget(entry, args) {
-    if (entry.subcommands.size && args.length) {
-      const subKey   = args[0].toLowerCase();
+    if (entry.subcommands.size > 0 && args.length > 0) {
+      const subKey = args[0].toLowerCase();
       const subEntry = entry.subcommands.get(subKey);
       if (subEntry) {
         return { target: subEntry, subcommand: subKey, args: args.slice(1) };
       }
     }
-    // No sub-command matched (or none registered) — dispatch to the
-    // top-level handler with args untouched, e.g. so it can print usage.
     return { target: entry, subcommand: null, args };
   }
 
   /**
-   * Attach command entry, run middlewares, then call the handler.
+   * Attach command entry, run middlewares via MISD pipeline, then call the handler.
    * Never throws — errors are caught and returned as a result object.
    *
    * @param {string} name
@@ -246,28 +271,20 @@ export class PluginManager {
    * >}
    */
   async dispatch(name, ctx) {
-    const key   = name.toLowerCase();
+    const key = name.toLowerCase();
     const entry = this.commands.get(key);
     if (!entry) return { status: "not_found" };
 
     const resolved = this._resolveTarget(entry, ctx.args);
 
     try {
-      // Attach the *resolved* entry (parent or matched sub) to ctx so
-      // middlewares (cooldown, permission) transparently apply the right
-      // gating/cooldown, whether this is "!admin" or "!admin ban".
       ctx._commandEntry = resolved.target;
-      // Exposed for handlers/middlewares/logging: null when no sub matched.
       ctx.subcommand = resolved.subcommand;
 
-      for (const mw of this.middlewares) {
-        const result = await mw(ctx);
-        if (result === false) return { status: "stopped" };
-      }
+      // MISD Pipeline Execution (Sync/Async hybrid)
+      const allowed = await executeMiddlewarePipeline(this.middlewares, ctx);
+      if (!allowed) return { status: "stopped" };
 
-      // Only shift args past the matched sub-command name right before
-      // calling the handler — built-in middlewares (e.g. the logger) still
-      // see ctx.args exactly as typed, sub-command name included.
       const originalArgs = ctx.args;
       if (resolved.subcommand) ctx.args = resolved.args;
       try {

@@ -57,10 +57,6 @@ export function makeLibSignalRepository(auth, logger, pnToLIDFunc) {
             const senderName = jidToSignalSenderKeyName(item.groupId, authorJid);
             const senderMsg = new SenderKeyDistributionMessage(null, null, null, null, item.axolotlSenderKeyDistributionMessage);
             const senderNameStr = senderName.toString();
-            const { [senderNameStr]: senderKey } = await auth.keys.get('sender-key', [senderNameStr]);
-            if (!senderKey) {
-                await storage.storeSenderKey(senderName, new SenderKeyRecord());
-            }
             return parsedKeys.transaction(async () => {
                 const { [senderNameStr]: senderKey } = await auth.keys.get('sender-key', [senderNameStr]);
                 if (!senderKey) {
@@ -181,13 +177,11 @@ export function makeLibSignalRepository(auth, logger, pnToLIDFunc) {
             }
             const { user } = jidDecode(fromJid);
             logger.debug({ fromJid }, 'bulk device migration - loading all user devices');
-            // Get user's device list from storage
-            const { [user]: userDevices } = await parsedKeys.get('device-list', [user]);
-            if (!userDevices) {
-                return { migrated: 0, skipped: 0, total: 0 };
-            }
+            // Get user's device list from storage; fall back to sender's own device when absent
+            const { [user]: storedDevices } = await parsedKeys.get('device-list', [user]);
             const { device: fromDevice } = jidDecode(fromJid);
             const fromDeviceStr = fromDevice?.toString() || '0';
+            const userDevices = Array.isArray(storedDevices) ? [...storedDevices] : [fromDeviceStr];
             if (!userDevices.includes(fromDeviceStr)) {
                 userDevices.push(fromDeviceStr);
             }
@@ -382,6 +376,39 @@ function signalStorage({ creds, keys }, lidMapping) {
             const { [keyId]: key } = await keys.get('sender-key', [keyId]);
             if (key) {
                 return SenderKeyRecord.deserialize(key);
+            }
+            // Fallback across LID <-> PN addressing (local mapping only, zero network)
+            try {
+                const parts = keyId.split('::');
+                if (parts.length === 3) {
+                    const [groupId, senderPart, devicePart] = parts;
+                    const [userPart, domainPart] = senderPart.split('_');
+                    const domainType = parseInt(domainPart || '0', 10);
+                    let altKeyId = null;
+                    if (domainType === WAJIDDomains.LID) {
+                        const lidJid = `${userPart}${devicePart !== '0' ? `:${devicePart}` : ''}@lid`;
+                        const pn = await lidMapping.getPNForLID(lidJid);
+                        const pnDecoded = pn ? jidDecode(pn) : null;
+                        if (pnDecoded?.user) {
+                            altKeyId = `${groupId}::${pnDecoded.user}::${devicePart}`;
+                        }
+                    }
+                    else if (domainType === WAJIDDomains.WHATSAPP) {
+                        const { [userPart]: lidUser } = await keys.get('lid-mapping', [userPart]);
+                        if (lidUser) {
+                            altKeyId = `${groupId}::${lidUser}_${WAJIDDomains.LID}::${devicePart}`;
+                        }
+                    }
+                    if (altKeyId) {
+                        const { [altKeyId]: altKey } = await keys.get('sender-key', [altKeyId]);
+                        if (altKey) {
+                            return SenderKeyRecord.deserialize(altKey);
+                        }
+                    }
+                }
+            }
+            catch {
+                // Ignore fallback errors and return empty record
             }
             return new SenderKeyRecord();
         },

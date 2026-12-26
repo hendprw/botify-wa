@@ -1,8 +1,13 @@
 # Development files
 examples/
+test/
 .github/
+refrensi-utama/
+refrensiutama/
+*.tgz
 *.md
 !README.md
+!THIRD_PARTY_NOTICES.md
 
 # Test & config
 *.test.js
@@ -12,9 +17,13 @@ examples/
 
 # Session & secrets
 session/
+config.bt
 .env
 *.log
 
 # OS
 .DS_Store
 Thumbs.db
+
+# Local reference archive
+vendor/core.zip

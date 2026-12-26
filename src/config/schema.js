@@ -52,6 +52,9 @@ export function mergeConfig(fileConfig, codeOptions) {
   const antiSpam = fileConfig.anti_spam ?? {};
   const permission = fileConfig.permission ?? {};
   const loggerCfg = fileConfig.logger ?? {};
+  const cliCfg = fileConfig.cli ?? {};
+  const dashboardCfg = fileConfig.dashboard ?? {};
+  const rateLimitCfg = fileConfig.rate_limit ?? {};
 
   // Build the "file defaults" object using config.bt values.
   const fileDefaults = {
@@ -60,8 +63,13 @@ export function mergeConfig(fileConfig, codeOptions) {
     logLevel: bot.log_level,
     printQR: bot.print_qr,
     owners: bot.owners,
+    concurrency: bot.concurrency,
+    ignoreOldMessages: bot.ignore_old_messages,
+    maxMessageAgeSec: bot.max_message_age_sec,
+    ignoreFromMe: bot.ignore_from_me,
     reconnectBaseDelay: reconnect.base_delay,
     reconnectMaxDelay: reconnect.max_delay,
+    maxReconnectAttempts: reconnect.max_attempts,
 
     defaultCooldown: cooldown.default,
     cooldownMessage: cooldown.message,
@@ -82,6 +90,27 @@ export function mergeConfig(fileConfig, codeOptions) {
       enabled: loggerCfg.enabled ?? true,
       showPn: loggerCfg.show_pn,
     },
+
+    cli: {
+      enabled: cliCfg.enabled,
+      interactive: cliCfg.interactive,
+      clearOnStart: cliCfg.clear_on_start,
+    },
+
+    dashboard: {
+      enabled: dashboardCfg.enabled,
+      port: dashboardCfg.port,
+      host: dashboardCfg.host,
+    },
+
+    rateLimit: {
+      enabled: rateLimitCfg.enabled,
+      globalPerMinute: rateLimitCfg.global_per_minute,
+      burst: rateLimitCfg.burst,
+      perChatMinDelayMs: rateLimitCfg.per_chat_min_delay_ms,
+      jitterMs: rateLimitCfg.jitter_ms,
+      maxQueueSize: rateLimitCfg.max_queue_size,
+    },
   };
 
   // Code options override file defaults — strip undefined so Object.assign
@@ -91,11 +120,11 @@ export function mergeConfig(fileConfig, codeOptions) {
       Object.entries(obj).filter(([, v]) => v !== undefined)
     );
 
-  // For nested objects (antiSpam, permissionMessages, logger) we merge one
-  // level deep so a partial code override doesn't wipe the file's sub-keys.
+  // For nested objects we merge one level deep so a partial code override
+  // doesn't wipe the file's sub-keys.
   const merged = { ...fileDefaults, ...clean(codeOptions) };
 
-  for (const nested of ["antiSpam", "permissionMessages", "logger"]) {
+  for (const nested of ["antiSpam", "permissionMessages", "logger", "cli", "dashboard", "rateLimit"]) {
     merged[nested] = {
       ...fileDefaults[nested],
       ...clean(codeOptions[nested] ?? {}),

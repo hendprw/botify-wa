@@ -1,5 +1,6 @@
 import { PluginManager }         from "./PluginManager.js";
 import { loadConfig, mergeConfig } from "./config/index.js";
+import { PartitionQueue, FastLRUCache, OutboundRateLimiter } from "./engine/index.js";
 import {
   registerBuiltinsMethods,
   connectionMethods,
@@ -103,19 +104,83 @@ export class Bot {
         format:  cfg.logger?.format,
       },
 
-      reconnectBaseDelay: cfg.reconnectBaseDelay ?? 1_000,
-      reconnectMaxDelay:  cfg.reconnectMaxDelay  ?? 30_000,
+      reconnectBaseDelay:   cfg.reconnectBaseDelay   ?? 1_000,
+      reconnectMaxDelay:    cfg.reconnectMaxDelay    ?? 30_000,
+      maxReconnectAttempts: cfg.maxReconnectAttempts ?? 12,
+      concurrency:          cfg.concurrency          ?? 16,
+      ignoreOldMessages:    cfg.ignoreOldMessages    ?? true,
+      maxMessageAgeSec:     cfg.maxMessageAgeSec     ?? 60,
+      ignoreFromMe:         cfg.ignoreFromMe         ?? false,
+
+      rateLimit: {
+        enabled:           cfg.rateLimit?.enabled           ?? true,
+        globalPerMinute:   cfg.rateLimit?.globalPerMinute   ?? 35,
+        burst:             cfg.rateLimit?.burst             ?? 6,
+        perChatMinDelayMs: cfg.rateLimit?.perChatMinDelayMs ?? 550,
+        jitterMs:          cfg.rateLimit?.jitterMs          ?? 350,
+        maxQueueSize:      cfg.rateLimit?.maxQueueSize      ?? 200,
+      },
+
+      cli: {
+        enabled:      cfg.cli?.enabled      ?? true,
+        interactive:  cfg.cli?.interactive  ?? Boolean(process.stdin.isTTY),
+        clearOnStart: cfg.cli?.clearOnStart ?? false,
+      },
+
+      dashboard: {
+        enabled: cfg.dashboard?.enabled ?? false,
+        port:    cfg.dashboard?.port    ?? 3000,
+        host:    cfg.dashboard?.host    ?? "127.0.0.1",
+      },
     };
 
     this.plugins = new PluginManager();
     this.sock    = null;
 
+    /** @type {import('./ui/cli.js').BotifyCLI | null} */
+    this.cli = null;
+    /** @type {import('./ui/dashboard.js').WebDashboard | null} */
+    this.dashboard = null;
+
+    /** Live status & telemetry state shared by CLI and Web Dashboard */
+    this._status       = "offline";
+    this._lastQr       = null;
+    this._startedAt    = Date.now();
+    this._connectedAtSec = 0;
+    this._stopping     = false;
+    this._starting     = false;
+    this._stats        = {
+      messagesReceived: 0,
+      commandsExecuted: 0,
+      errors:           0,
+    };
+    /** @type {Array<{ time: string, level: string, message: string }>} */
+    this._logs = [];
+
     /** @type {Map<string, Function[]>} */
     this._listeners    = new Map();
     /** @type {Function[]} */
     this._errorHandlers = [];
+    /** @type {Function[]} */
+    this._disposers = [];
     this._reconnectAttempts = 0;
     this._reconnectTimer    = null;
+
+    /** O(1) owner lookup set */
+    this._ownersSet = new Set(this.options.owners);
+
+    /** MIMD concurrent partition queue for bounded data-parallel chat execution */
+    this._partitionQueue = new PartitionQueue({ maxConcurrency: this.options.concurrency });
+    /** Anti-ban outbound token-bucket + per-chat pacing rate limiter */
+    this._rateLimiter = new OutboundRateLimiter(this.options.rateLimit);
+
+    /** Persistent bounded caches surviving socket reconnects */
+    this._groupCache       = new FastLRUCache({ maxSize: 1000, defaultTtlMs: 300_000 });
+    this._msgRetryCache    = new FastLRUCache({ maxSize: 4000, defaultTtlMs: 3_600_000 });
+    this._mediaCache       = new FastLRUCache({ maxSize: 500,  defaultTtlMs: 1_800_000 });
+    this._userDevicesCache = new FastLRUCache({ maxSize: 2000, defaultTtlMs: 300_000 });
+    this._sentMessageCache = new FastLRUCache({ maxSize: 500,  defaultTtlMs: 600_000 });
+    this._seenMessageIds   = new FastLRUCache({ maxSize: 2500, defaultTtlMs: 300_000 });
 
     // ── 2. Register built-in middlewares in the correct order ────────────────
     // (logger → antiSpam → permission → cooldown; see ./bot/register-builtins.js)
@@ -168,6 +233,20 @@ export class Bot {
     return this;
   }
 
+  /** Remove a previously registered event listener. */
+  off(event, handler) {
+    const list = this._listeners.get(event);
+    if (!list) return this;
+    const idx = list.indexOf(handler);
+    if (idx !== -1) list.splice(idx, 1);
+    return this;
+  }
+
+  /** Public structured log helper (routes to Gemini CLI + Web Dashboard cleanly). */
+  log(level, message, opts) {
+    return this._recordLog(level, message, opts);
+  }
+
   /**
    * Register a global error handler. Called whenever a command handler or
    * middleware throws. Multiple handlers can be registered; all run.
@@ -179,22 +258,103 @@ export class Bot {
     return this;
   }
 
+  // ── Telemetry & UI helpers ────────────────────────────────────────────────
+
+  /** Return a JSON-serializable snapshot of live bot state for CLI & Web GUI. */
+  getStatusSnapshot() {
+    const mem = process.memoryUsage();
+    return {
+      status: this._status,
+      qr: this._lastQr,
+      uptimeMs: Date.now() - this._startedAt,
+      dashboardUrl: this.dashboard?.url ?? null,
+      commandCount: this.plugins._uniqueCommands?.length ?? this.plugins.list().length,
+      user: this.sock?.user
+        ? { id: this.sock.user.id, name: this.sock.user.name || "Botify" }
+        : null,
+      stats: { ...this._stats },
+      engine: {
+        activePartitions: this._partitionQueue?.activePartitions ?? 0,
+        groupCacheSize: this._groupCache?.size ?? 0,
+      },
+      memory: {
+        heapUsed: mem.heapUsed,
+        rss: mem.rss,
+      },
+      config: {
+        prefix: this.options.prefix,
+        concurrency: this.options.concurrency,
+        antiSpam: this.options.antiSpam.enabled,
+        defaultCooldown: this.options.defaultCooldown,
+        sessionPath: this.options.sessionPath,
+        logLevel: this.options.logLevel,
+      },
+    };
+  }
+
+  /** Return the N most recent activity log entries. */
+  getRecentLogs(limit = 50) {
+    return this._logs.slice(-limit);
+  }
+
+  /** Clear the in-memory activity log ring buffer. */
+  clearLogs() {
+    this._logs.length = 0;
+  }
+
+  _setStatus(status) {
+    this._status = status;
+    this.dashboard?.broadcastStatus();
+  }
+
+  _recordLog(level, message, opts = {}) {
+    const entry = {
+      time: new Date().toTimeString().slice(0, 8),
+      level,
+      message: String(message),
+    };
+    this._logs.push(entry);
+    if (this._logs.length > 250) {
+      this._logs.shift();
+    }
+    this.dashboard?.broadcastLog(entry);
+    if (opts.printToCli !== false && this.cli?._active) {
+      this.cli.log(level, entry.message);
+    }
+    return entry;
+  }
+
   // ── Internals shared by every ./bot/*.js mixin ────────────────────────────
 
   _emit(event, ...args) {
-    for (const fn of this._listeners.get(event) ?? []) fn(...args);
+    const handlers = this._listeners.get(event);
+    if (!handlers || handlers.length === 0) return;
+    for (let i = 0; i < handlers.length; i++) {
+      try {
+        const res = handlers[i](...args);
+        if (res !== undefined && typeof res?.then === "function") {
+          res.catch((err) => this._handleError(err, null));
+        }
+      } catch (err) {
+        this._handleError(err, null);
+      }
+    }
   }
 
   async _handleError(error, ctx) {
+    this._stats.errors++;
+    this._recordLog("error", error?.message || String(error));
     if (this._errorHandlers.length === 0) {
-      console.error("[botify] Unhandled error in command/middleware:", error);
+      if (!this.cli?._active) {
+        console.error("[botify] Unhandled error in command/middleware:", error);
+      }
       return;
     }
     for (const fn of this._errorHandlers) {
       try {
         await fn(error, ctx);
       } catch (handlerError) {
-        console.error("[botify] Error inside onError handler:", handlerError);
+        this._recordLog("error", `Error inside onError handler: ${handlerError?.message || handlerError}`);
       }
     }
   }

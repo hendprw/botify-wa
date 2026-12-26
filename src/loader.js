@@ -1,58 +1,51 @@
 /**
  * loadPlugins
  * -----------
- * Auto-scans a directory and dynamically imports every `.js` file as a
- * plugin. Each plugin file must export a default function that receives
- * the Bot instance and registers its commands/middlewares on it.
- *
- * Plugin file shape:
- *
- *   // plugins/ping.js
- *   export default function (bot) {
- *     bot.command("ping", async (ctx) => {
- *       await ctx.reply("pong 🏓");
- *     });
- *   }
- *
- * Usage:
- *
- *   import { Bot, loadPlugins } from "botify-wa";
- *   const bot = new Bot();
- *   await loadPlugins(bot, "./plugins");
- *   await bot.start();
- *
- * Files are loaded in alphabetical order so the load sequence is
- * predictable. Subdirectories are ignored — only the top-level `.js`
- * files are loaded. If the directory doesn't exist the function logs a
- * warning and returns without throwing.
+ * Auto-scans a directory (optionally recursively) and dynamically imports
+ * every `.js` file as a plugin. Each plugin file must export a default
+ * function that receives the Bot instance and registers its commands/middlewares.
  */
 
-import { readdirSync, existsSync, statSync } from "fs";
-import { resolve, join, extname } from "path";
+import { readdir, stat } from "fs/promises";
+import { resolve, join, extname, relative } from "path";
 import { pathToFileURL } from "url";
+
+async function collectJsFiles(dir, recursive) {
+  const entries = await readdir(dir, { withFileTypes: true });
+  const files = [];
+  for (const entry of entries) {
+    const full = join(dir, entry.name);
+    if (entry.isDirectory()) {
+      if (recursive) {
+        files.push(...(await collectJsFiles(full, true)));
+      }
+    } else if (entry.isFile() && extname(entry.name) === ".js") {
+      files.push(full);
+    }
+  }
+  return files.sort();
+}
 
 /**
  * @param {import('./Bot.js').Bot} bot
- * @param {string} [pluginsDir="./plugins"]  Path to the plugins directory,
- *   relative to process.cwd() or absolute.
+ * @param {string} [pluginsDir="./plugins"]  Path to the plugins directory.
+ * @param {{ recursive?: boolean }} [opts]   Set `recursive: true` to scan subfolders.
  * @returns {Promise<{ loaded: string[], failed: Array<{ file: string, error: unknown }> }>}
- *   Summary of what was loaded and what failed (individual plugin errors
- *   never abort the whole scan).
  */
-export async function loadPlugins(bot, pluginsDir = "./plugins") {
+export async function loadPlugins(bot, pluginsDir = "./plugins", opts = {}) {
   const dir = resolve(process.cwd(), pluginsDir);
 
-  if (!existsSync(dir)) {
+  try {
+    const st = await stat(dir);
+    if (!st.isDirectory()) throw new Error("Not a directory");
+  } catch {
     console.warn(`[botify] plugins directory not found: ${dir}`);
     return { loaded: [], failed: [] };
   }
 
-  // Read only top-level .js files, sorted alphabetically.
-  const files = readdirSync(dir)
-    .filter((f) => extname(f) === ".js" && statSync(join(dir, f)).isFile())
-    .sort();
+  const filePaths = await collectJsFiles(dir, Boolean(opts.recursive));
 
-  if (files.length === 0) {
+  if (filePaths.length === 0) {
     console.warn(`[botify] no plugins found in: ${dir}`);
     return { loaded: [], failed: [] };
   }
@@ -60,8 +53,8 @@ export async function loadPlugins(bot, pluginsDir = "./plugins") {
   const loaded = [];
   const failed = [];
 
-  for (const file of files) {
-    const filePath = join(dir, file);
+  for (const filePath of filePaths) {
+    const label = relative(dir, filePath);
     try {
       const mod = await import(pathToFileURL(filePath).href);
 
@@ -72,10 +65,10 @@ export async function loadPlugins(bot, pluginsDir = "./plugins") {
       }
 
       await mod.default(bot);
-      loaded.push(file);
+      loaded.push(label);
     } catch (error) {
-      console.error(`[botify] failed to load plugin "${file}":`, error);
-      failed.push({ file, error });
+      console.error(`[botify] failed to load plugin "${label}":`, error);
+      failed.push({ file: label, error });
     }
   }
 

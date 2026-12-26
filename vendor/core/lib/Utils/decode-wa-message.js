@@ -31,7 +31,7 @@ export const MISSING_KEYS_ERROR_TEXT = 'Key used already or never filled';
 export const DECRYPTION_RETRY_CONFIG = {
     maxRetries: 3,
     baseDelayMs: 100,
-    sessionRecordErrors: ['No session record', 'SessionError: No session record']
+    sessionRecordErrors: ['No session record', 'SessionError: No session record', 'No session found to decrypt message']
 };
 export const NACK_REASONS = {
     ParsingError: 487,
@@ -180,7 +180,15 @@ export const decryptMessageNode = (stanza, meId, meLid, repository, logger) => {
         async decrypt() {
             let decryptables = 0;
             if (Array.isArray(stanza.content)) {
-                for (const { tag, attrs, content } of stanza.content) {
+                // Process pkmsg/msg/plaintext before skmsg so any inline SKDM is stored
+                // before GroupCipher.decrypt attempts to look up the sender key.
+                const orderedChildren = [...stanza.content].sort((a, b) => {
+                    const aSk = a.tag === 'enc' && a.attrs?.type === 'skmsg' ? 1 : 0;
+                    const bSk = b.tag === 'enc' && b.attrs?.type === 'skmsg' ? 1 : 0;
+                    return aSk - bSk;
+                });
+                let primaryDecryptError = null;
+                for (const { tag, attrs, content } of orderedChildren) {
                     if (tag === 'verified_name' && content instanceof Uint8Array) {
                         const cert = proto.VerifiedNameCertificate.decode(content);
                         const details = proto.VerifiedNameCertificate.Details.decode(cert.details);
@@ -211,7 +219,7 @@ export const decryptMessageNode = (stanza, meId, meLid, repository, logger) => {
                             case 'skmsg':
                                 msgBuffer = await repository.decryptGroupMessage({
                                     group: sender,
-                                    authorJid: author,
+                                    authorJid: decryptionJid || author,
                                     msg: content
                                 });
                                 break;
@@ -235,7 +243,7 @@ export const decryptMessageNode = (stanza, meId, meLid, repository, logger) => {
                             //eslint-disable-next-line max-depth
                             try {
                                 await repository.processSenderKeyDistributionMessage({
-                                    authorJid: author,
+                                    authorJid: decryptionJid || author,
                                     item: msg.senderKeyDistributionMessage
                                 });
                             }
@@ -251,17 +259,29 @@ export const decryptMessageNode = (stanza, meId, meLid, repository, logger) => {
                         }
                     }
                     catch (err) {
+                        const sessionRecordErr = isSessionRecordError(err);
+                        const e2eType = tag === 'plaintext' ? 'plaintext' : attrs.type;
                         const errorContext = {
                             key: fullMessage.key,
                             err,
-                            messageType: tag === 'plaintext' ? 'plaintext' : attrs.type,
+                            messageType: e2eType,
                             sender,
                             author,
-                            isSessionRecordError: isSessionRecordError(err)
+                            isSessionRecordError: sessionRecordErr
                         };
-                        logger.error(errorContext, 'failed to decrypt message');
+                        // Missing session / sender key is expected on first-seen group members and recovered via retry
+                        if (sessionRecordErr) {
+                            logger.debug(errorContext, 'no session yet, will request retry');
+                        }
+                        else {
+                            logger.error(errorContext, 'failed to decrypt message');
+                        }
                         fullMessage.messageStubType = proto.WebMessageInfo.StubType.CIPHERTEXT;
-                        fullMessage.messageStubParameters = [err.message.toString()];
+                        // Preserve earlier pkmsg/PreKey/Bad MAC error instead of masking it with secondary skmsg error
+                        if (!primaryDecryptError) {
+                            primaryDecryptError = err.message.toString();
+                            fullMessage.messageStubParameters = [primaryDecryptError];
+                        }
                     }
                 }
             }

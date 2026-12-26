@@ -5,7 +5,7 @@ import Long from 'long';
 import { proto } from '../../WAProto/index.js';
 import { DEFAULT_CACHE_TTLS, KEY_BUNDLE_TYPE, MIN_PREKEY_COUNT, PLACEHOLDER_MAX_AGE_SECONDS, STATUS_EXPIRY_SECONDS } from '../Defaults/index.js';
 import { WAMessageStatus, WAMessageStubType } from '../Types/index.js';
-import { aesDecryptCTR, aesEncryptGCM, cleanMessage, Curve, decodeMediaRetryNode, decodeMessageNode, decryptMessageNode, delay, derivePairingCodeKey, encodeBigEndian, encodeSignedDeviceIdentity, extractAddressingContext, getCallStatusFromNode, getHistoryMsg, getNextPreKeys, getStatusFromReceiptType, handleIdentityChange, hkdf, MISSING_KEYS_ERROR_TEXT, NACK_REASONS, NO_MESSAGE_FOUND_ERROR_TEXT, toNumber, unixTimestampSeconds, xmppPreKey, xmppSignedPreKey } from '../Utils/index.js';
+import { aesDecryptCTR, aesEncryptGCM, cleanMessage, Curve, decodeMediaRetryNode, decodeMessageNode, decryptMessageNode, delay, derivePairingCodeKey, encodeBigEndian, encodeSignedDeviceIdentity, extractAddressingContext, getCallStatusFromNode, getHistoryMsg, getNextPreKeys, getStatusFromReceiptType, handleIdentityChange, hkdf, MISSING_KEYS_ERROR_TEXT, NACK_REASONS, NO_MESSAGE_FOUND_ERROR_TEXT, RetryReason, toNumber, unixTimestampSeconds, xmppPreKey, xmppSignedPreKey } from '../Utils/index.js';
 import { makeMutex } from '../Utils/make-mutex.js';
 import { makeOfflineNodeProcessor } from '../Utils/offline-node-processor.js';
 import { buildAckStanza } from '../Utils/stanza-ack.js';
@@ -245,7 +245,17 @@ export const makeMessagesRecvSocket = (config) => {
         };
         await query(stanza);
     };
-    const sendRetryRequest = async (node, forceIncludeKeys = false) => {
+    const mapErrorToRetryReason = (errorMessage = '') => {
+        if (!errorMessage) return RetryReason.UnknownError;
+        const msg = String(errorMessage);
+        if (msg.includes('No session')) return RetryReason.SignalErrorNoSession;
+        if (msg.includes('Bad MAC')) return RetryReason.SignalErrorBadMac;
+        if (msg.includes('InvalidMessage') || msg.includes('Invalid message')) return RetryReason.SignalErrorInvalidMessage;
+        if (msg.includes('Invalid signature')) return RetryReason.SignalErrorInvalidSignature;
+        if (msg.includes('PreKey') || msg.includes('Invalid key id')) return RetryReason.SignalErrorInvalidKeyId;
+        return RetryReason.UnknownError;
+    };
+    const sendRetryRequest = async (node, forceIncludeKeys = false, errorMessage = '') => {
         const { fullMessage } = decodeMessageNode(node, authState.creds.me.id, authState.creds.me.lid || '');
         const { key: msgKey } = fullMessage;
         const msgId = msgKey.id;
@@ -277,29 +287,40 @@ export const makeMessagesRecvSocket = (config) => {
         const key = `${msgId}:${msgKey?.participant}`;
         const retryCount = (await msgRetryCache.get(key)) || 1;
         const { account, signedPreKey, signedIdentityKey: identityKey } = authState.creds;
-        const fromJid = node.attrs.from;
-        // Check if we should recreate the session
+        // For group messages, target the actual participant (not the @g.us group JID)
+        const targetJid = node.attrs.participant || node.attrs.from;
+        let canonicalTargetJid = targetJid;
+        if (isPnUser(targetJid)) {
+            const mappedLid = await signalRepository.lidMapping.getLIDForPN(targetJid).catch(() => null);
+            if (mappedLid) canonicalTargetJid = mappedLid;
+        }
+        // Check if we have a 1:1 session with the sender; if missing, include pre-key bundle right away
         let shouldRecreateSession = false;
         let recreateReason = '';
-        if (enableAutoSessionRecreation && messageRetryManager && retryCount > 1) {
+        if (enableAutoSessionRecreation && messageRetryManager) {
             try {
-                // Check if we have a session with this JID
-                const sessionId = signalRepository.jidToSignalProtocolAddress(fromJid);
-                const hasSession = await signalRepository.validateSession(fromJid);
-                const result = messageRetryManager.shouldRecreateSession(fromJid, hasSession.exists);
-                shouldRecreateSession = result.recreate;
-                recreateReason = result.reason;
-                if (shouldRecreateSession) {
-                    logger.debug({ fromJid, retryCount, reason: recreateReason }, 'recreating session for retry');
-                    // Delete existing session to force recreation
-                    await authState.keys.set({ session: { [sessionId]: null } });
+                const hasSession = await signalRepository.validateSession(canonicalTargetJid);
+                if (!hasSession.exists) {
                     forceIncludeKeys = true;
+                }
+                if (retryCount > 1) {
+                    const sessionId = signalRepository.jidToSignalProtocolAddress(canonicalTargetJid);
+                    const result = messageRetryManager.shouldRecreateSession(canonicalTargetJid, hasSession.exists);
+                    shouldRecreateSession = result.recreate;
+                    recreateReason = result.reason;
+                    if (shouldRecreateSession) {
+                        logger.debug({ targetJid: canonicalTargetJid, retryCount, reason: recreateReason }, 'recreating session for retry');
+                        // Delete existing session to force recreation
+                        await authState.keys.set({ session: { [sessionId]: null } });
+                        forceIncludeKeys = true;
+                    }
                 }
             }
             catch (error) {
-                logger.warn({ error, fromJid }, 'failed to check session recreation');
+                logger.warn({ error, targetJid: canonicalTargetJid }, 'failed to check session recreation');
             }
         }
+        const retryErrorCode = mapErrorToRetryReason(errorMessage);
         if (retryCount <= 2) {
             // Use new retry manager for phone requests if available
             if (messageRetryManager) {
@@ -337,8 +358,7 @@ export const makeMessagesRecvSocket = (config) => {
                             id: node.attrs.id,
                             t: node.attrs.t,
                             v: '1',
-                            // ADD ERROR FIELD
-                            error: '0'
+                            error: String(retryErrorCode)
                         }
                     },
                     {
@@ -938,22 +958,24 @@ export const makeMessagesRecvSocket = (config) => {
         try {
             const { fullMessage: msg, category, author, decrypt } = decryptMessageNode(node, authState.creds.me.id, authState.creds.me.lid || '', signalRepository, logger);
             const alt = msg.key.participantAlt || msg.key.remoteJidAlt;
-            // store new mappings we didn't have before
-            if (!!alt) {
-                const altServer = jidDecode(alt)?.server;
-                const primaryJid = msg.key.participant || msg.key.remoteJid;
-                if (altServer === 'lid') {
-                    if (!(await signalRepository.lidMapping.getPNForLID(alt))) {
-                        await signalRepository.lidMapping.storeLIDPNMappings([{ lid: alt, pn: primaryJid }]);
-                        await signalRepository.migrateSession(primaryJid, alt);
+            await messageMutex.mutex(async () => {
+                // Store LID-PN mappings inside messageMutex to preserve stanza ordering (SKDM before skmsg)
+                if (!!alt) {
+                    const altServer = jidDecode(alt)?.server;
+                    const primaryJid = msg.key.participant || msg.key.remoteJid;
+                    if (altServer === 'lid') {
+                        if (!(await signalRepository.lidMapping.getPNForLID(alt))) {
+                            await signalRepository.lidMapping.storeLIDPNMappings([{ lid: alt, pn: primaryJid }]);
+                            await signalRepository.migrateSession(primaryJid, alt);
+                        }
+                    }
+                    else if (isLidUser(primaryJid)) {
+                        if (!(await signalRepository.lidMapping.getPNForLID(primaryJid))) {
+                            await signalRepository.lidMapping.storeLIDPNMappings([{ lid: primaryJid, pn: alt }]);
+                            await signalRepository.migrateSession(alt, primaryJid);
+                        }
                     }
                 }
-                else {
-                    await signalRepository.lidMapping.storeLIDPNMappings([{ lid: primaryJid, pn: alt }]);
-                    await signalRepository.migrateSession(alt, primaryJid);
-                }
-            }
-            await messageMutex.mutex(async () => {
                 await decrypt();
                 if (msg.key?.remoteJid && msg.key?.id && msg.message && messageRetryManager) {
                     messageRetryManager.addRecentMessage(msg.key.remoteJid, msg.key.id, msg.message);
@@ -1054,7 +1076,7 @@ export const makeMessagesRecvSocket = (config) => {
                                     }
                                 }
                                 const encNode = getBinaryNodeChild(node, 'enc');
-                                await sendRetryRequest(node, !encNode);
+                                await sendRetryRequest(node, !encNode, errorMessage);
                                 if (retryRequestDelayMs) {
                                     await delay(retryRequestDelayMs);
                                 }
@@ -1064,14 +1086,14 @@ export const makeMessagesRecvSocket = (config) => {
                                 // Still attempt retry even if pre-key upload failed
                                 try {
                                     const encNode = getBinaryNodeChild(node, 'enc');
-                                    await sendRetryRequest(node, !encNode);
+                                    await sendRetryRequest(node, !encNode, errorMessage);
                                 }
                                 catch (retryErr) {
                                     logger.error({ retryErr }, 'Failed to send retry after error handling');
                                 }
                             }
                             acked = true;
-                            await sendMessageAck(node, NACK_REASONS.UnhandledError);
+                            await sendMessageAck(node);
                         });
                     }
                 }

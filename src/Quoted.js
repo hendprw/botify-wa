@@ -44,12 +44,25 @@ export class Quoted {
     /** True if the bot itself sent the message being quoted. */
     this.fromMe = this.raw.key.fromMe;
 
-    const { type, key, content } = detectMessageType(contextInfo.quotedMessage);
+    const { type, key, content, normalized } = detectMessageType(contextInfo.quotedMessage);
     this.type = type;
     this._contentKey = key;
     this._content = content ?? {};
 
-    this.text = extractPlainText(contextInfo.quotedMessage);
+    const n = normalized ?? contextInfo.quotedMessage;
+    this.text = n
+      ? (
+          n.conversation ??
+          n.extendedTextMessage?.text ??
+          n.imageMessage?.caption ??
+          n.videoMessage?.caption ??
+          n.documentMessage?.caption ??
+          n.buttonsResponseMessage?.selectedDisplayText ??
+          n.listResponseMessage?.title ??
+          n.templateButtonReplyMessage?.selectedDisplayText ??
+          ""
+        )
+      : "";
     this.isMedia = isMediaType(type);
     this.mimetype = this._content.mimetype ?? null;
     this.caption = this._content.caption ?? null;

@@ -5,7 +5,7 @@ export { PluginManager } from "./PluginManager.js";
 export { loadPlugins }   from "./loader.js";
 
 // Media + message-type utilities (advanced use — Context wraps these already).
-export { downloadMedia, saveMedia, resolveMediaSource, toVcard } from "./media.js";
+export { downloadMedia, saveMedia, resolveMediaSource, resolveThumbnail, resolveHighQualityThumbnail, toVcard } from "./media.js";
 export { detectMessageType, isMediaType, extractPlainText } from "./utils/messageTypes.js";
 
 // Built-in middlewares (auto-registered by Bot).
@@ -14,6 +14,14 @@ export * as middlewares from "./middlewares/index.js";
 
 // Config utilities.
 export { loadConfig, parse as parseConfig } from "./config/parser.js";
+
+// High-performance engine primitives (Flynn's Taxonomy, compiler optimizations, LRU, rate limiter)
+export * as engine from "./engine/index.js";
+export { FastLRUCache, PartitionQueue, OutboundRateLimiter, WorkerPool } from "./engine/index.js";
+
+// Gemini-style CLI & Web Dashboard GUI
+export * as ui from "./ui/index.js";
+export { BotifyCLI, WebDashboard, qrToSvg } from "./ui/index.js";
 
 // Low-level core re-exports for dropping down to raw connection API.
 export {
