@@ -18,10 +18,18 @@ default = 0
 # message = "⏳ Tunggu {remaining}s lagi."
 
 [anti_spam]
-enabled      = false
+enabled      = true
 window_ms    = 5000
-max_messages = 5
+max_messages = 6
 # message = "🚫 Terlalu cepat! Tunggu sebentar."
+
+[rate_limit]
+enabled               = true
+global_per_minute     = 35
+burst                 = 6
+per_chat_min_delay_ms = 550
+jitter_ms             = 350
+max_queue_size        = 200
 
 [permission]
 # owner_message = "🚫 Command ini khusus owner bot."
@@ -30,6 +38,16 @@ max_messages = 5
 [logger]
 enabled = true
 show_pn = true
+
+[cli]
+enabled        = true
+interactive    = true
+clear_on_start = false
+
+[dashboard]
+enabled = true
+port    = 3000
+host    = "127.0.0.1"
 
 [plugins]
 # Folder tempat command disimpan (relatif dari root bot).

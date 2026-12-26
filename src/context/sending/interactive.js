@@ -41,7 +41,7 @@ export const interactiveSendingMethods = {
   async sendButtons(content, buttons, opts = {}) {
     const {
       title, subtitle, footer, header, image, video, document, location,
-      mimetype, jpegThumbnail, thumbnail, thumbnailWidth = 192,
+      mimetype, jpegThumbnail, thumbnail, thumbnailWidth = 192, mentions,
     } = content;
     const resolvedThumbnail = thumbnail
       ? await resolveThumbnail(thumbnail, thumbnailWidth)
@@ -56,6 +56,7 @@ export const interactiveSendingMethods = {
         ...(video ? { video: resolveMediaSource(video) } : {}),
         ...(document ? { document: resolveMediaSource(document) } : {}),
         ...(location ? { location } : {}),
+        ...(mentions ? { mentions } : {}),
         mimetype,
         jpegThumbnail: resolvedThumbnail,
         interactiveButtons: buttons.map(normalizeButton),
@@ -91,6 +92,25 @@ export const interactiveSendingMethods = {
       },
       { quoted: this.raw, ...opts }
     );
+  },
+
+  /**
+   * Send a location card with interactive buttons (port @levvsync/baileys buttonLocation).
+   *
+   * @param {{
+   *   text: string,
+   *   footer?: string,
+   *   title?: string,
+   *   address?: string,
+   *   latitude?: number,
+   *   longitude?: number,
+   *   thumbnail?: Buffer | string,
+   *   buttons: Array<{ id: string, text: string, type?: string, params?: object }>
+   * }} content
+   * @param {object} [opts]
+   */
+  async sendButtonLocation(content, opts = {}) {
+    return this.send({ buttonLocation: content }, opts);
   },
 };
 

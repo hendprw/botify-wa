@@ -67,7 +67,16 @@ export function resolveMediaSource(source) {
   if (source === null || source === undefined) {
     throw new TypeError("Media source is required");
   }
-  if (typeof source === "string") return { url: source };
+  if (typeof source === "string") {
+    let url = source.trim();
+    // Auto-fix protocol typos
+    url = url
+      .replace(/^h+(https?:\/\/)/i, "$1")
+      .replace(/^h+t+p+s?:\/\//i, (m) => m.toLowerCase().includes("s") ? "https://" : "http://")
+      .replace(/^t+p+s?:\/\//i, (m) => m.toLowerCase().includes("s") ? "https://" : "http://")
+      .replace(/^(https?):\/([^\/])/i, "$1://$2");
+    return { url };
+  }
   return source;
 }
 
@@ -94,15 +103,27 @@ export function resolveMediaSource(source) {
  *   example in examples/simple-bot.js.
  * @returns {Promise<Buffer>}
  */
-export async function resolveThumbnail(source, width = 730) {
+export async function resolveThumbnail(source, width = 192) {
   if (source === null || source === undefined) {
     throw new TypeError("Thumbnail source is required");
   }
   let input = source;
-  if (typeof source === "string" && /^https?:\/\//i.test(source)) {
-    const res = await fetch(source);
+  if (typeof source === "string") {
+    input = source.trim();
+    input = input
+      .replace(/^h+(https?:\/\/)/i, "$1")
+      .replace(/^h+t+p+s?:\/\//i, (m) => m.toLowerCase().includes("s") ? "https://" : "http://")
+      .replace(/^t+p+s?:\/\//i, (m) => m.toLowerCase().includes("s") ? "https://" : "http://")
+      .replace(/^(https?):\/([^\/])/i, "$1://$2");
+  }
+  if (typeof input === "string" && /^https?:\/\//i.test(input)) {
+    const res = await fetch(input, { signal: AbortSignal.timeout(10_000) });
     if (!res.ok) {
-      throw new Error(`Failed to fetch thumbnail from ${source}: ${res.status}`);
+      throw new Error(`Failed to fetch thumbnail from ${input}: ${res.status}`);
+    }
+    const contentLen = Number(res.headers.get("content-length") || 0);
+    if (contentLen > 15 * 1024 * 1024) {
+      throw new Error(`Thumbnail exceeds 15MB limit (${contentLen} bytes)`);
     }
     input = Buffer.from(await res.arrayBuffer());
   }

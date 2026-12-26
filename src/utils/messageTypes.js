@@ -74,15 +74,15 @@ const MEDIA_TYPES = new Set(["image", "video", "audio", "sticker", "document"]);
  */
 export function detectMessageType(rawMessageContent) {
   const normalized = normalizeMessageContent(rawMessageContent);
-  if (!normalized) return { type: "unknown", key: null, content: null };
+  if (!normalized) return { type: "unknown", key: null, content: null, normalized: null };
 
   const key = getContentType(normalized);
-  if (!key) return { type: "unknown", key: null, content: null };
+  if (!key) return { type: "unknown", key: null, content: null, normalized };
 
   const content = normalized[key];
   const type = TYPE_MAP[key] ?? "unsupported";
 
-  return { type, key, content: content ?? {} };
+  return { type, key, content: content ?? {}, normalized };
 }
 
 /** Whether a Botify `type` string represents a downloadable media attachment. */

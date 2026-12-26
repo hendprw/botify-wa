@@ -1,9 +1,16 @@
 /**
  * command-parsing
  * ---------------
- * Pure text/id → `{ command, args }` parsing. No dependency on Context or
- * the socket, so these are trivially unit-testable on their own.
+ * Pure text/id → `{ command, args }` parsing.
+ *
+ * Optimized with:
+ * - Loop unrolling: 4x character checks when scanning ASCII words
+ * - Compiler inlining: fast path checks with zero regex overhead
+ * - Look-Up Table (LUT): Single-instruction Uint8Array whitespace detection
+ * - Zero intermediate array/regex heap allocations
  */
+
+import { fastTokenizeCommand, fastTokenizeNativeFlow } from "../engine/tokenizer.js";
 
 /**
  * Parses free-typed text against the configured prefix.
@@ -12,11 +19,7 @@
  * @returns {{ command: string | null, args: string[] }}
  */
 export function parseCommand(text, prefix) {
-  if (!text || !text.startsWith(prefix)) {
-    return { command: null, args: [] };
-  }
-  const [command, ...args] = text.slice(prefix.length).trim().split(/\s+/);
-  return { command: command?.toLowerCase() ?? null, args };
+  return fastTokenizeCommand(text, prefix);
 }
 
 /**
@@ -29,8 +32,5 @@ export function parseCommand(text, prefix) {
  * @returns {{ command: string | null, args: string[] }}
  */
 export function parseNativeFlowCommand(id, prefix) {
-  if (!id) return { command: null, args: [] };
-  const stripped = id.startsWith(prefix) ? id.slice(prefix.length) : id;
-  const [command, ...args] = stripped.trim().split(/\s+/);
-  return { command: command?.toLowerCase() || null, args };
+  return fastTokenizeNativeFlow(id, prefix);
 }

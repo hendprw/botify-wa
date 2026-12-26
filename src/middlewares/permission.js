@@ -4,14 +4,11 @@
  * Enforces owner-only and group-admin-only gates for commands that declare
  * `{ owner: true }` or `{ admin: true }` in their options.
  *
- * The command metadata is attached to ctx._commandEntry by PluginManager
- * before the middleware chain runs, so this middleware can read it without
- * needing a reference to the command registry.
- *
- * When access is denied:
- *   - The "noPermission" event is emitted on the Bot instance.
- *   - An optional message is sent to the chat.
- *   - `false` is returned to stop the middleware chain.
+ * Optimizations Applied:
+ * 1. Synchronous Fast-Path:
+ *    - Commands without owner/admin requirements return synchronously.
+ *    - Owner check is evaluated synchronously using ctx.isOwner.
+ *    - Async evaluation is deferred solely for group admin lookups.
  */
 
 /**
@@ -20,7 +17,7 @@
  *   adminMessage?:  string | ((ctx) => string),
  *   emitEvent?: (ctx, reason: "owner" | "admin") => void,
  * }} [opts]
- * @returns {(ctx: import('../Context.js').Context) => Promise<false | void>}
+ * @returns {(ctx: import('../Context.js').Context) => Promise<false | void> | false | void}
  */
 export function permission(opts = {}) {
   const emitEvent = opts.emitEvent ?? (() => {});
@@ -30,31 +27,54 @@ export function permission(opts = {}) {
   const adminMsg =
     opts.adminMessage ?? "🚫 This command is for group admins only.";
 
-  return async (ctx) => {
+  // Anti-amplification: throttle denied-permission replies per sender (max 1 per 5s)
+  const denyThrottle = new Map();
+  const canReplyDeny = (sender) => {
+    const now = Date.now();
+    if (denyThrottle.size > 2000) {
+      for (const [k, exp] of denyThrottle) {
+        if (exp <= now) denyThrottle.delete(k);
+      }
+    }
+    if ((denyThrottle.get(sender) ?? 0) > now) return false;
+    denyThrottle.set(sender, now + 5_000);
+    return true;
+  };
+
+  return (ctx) => {
     if (!ctx.command) return;
 
     const entry = ctx._commandEntry;
     if (!entry) return;
 
-    // ── owner gate ──────────────────────────────────────────────────────────
+    // Fast path: no permissions required
+    if (!entry.owner && !entry.admin) return;
+
+    // ── owner gate (synchronous check) ──────────────────────────────────────
     if (entry.owner && !ctx.isOwner) {
       emitEvent(ctx, "owner");
+      if (!canReplyDeny(ctx.sender)) return false;
       const text =
         typeof ownerMsg === "function" ? ownerMsg(ctx) : ownerMsg;
-      await ctx.reply(text);
-      return false;
-    }
-
-    // ── admin gate ──────────────────────────────────────────────────────────
-    if (entry.admin) {
-      const isAdmin = await ctx.isGroupAdmin();
-      if (!isAdmin) {
-        emitEvent(ctx, "admin");
-        const text =
-          typeof adminMsg === "function" ? adminMsg(ctx) : adminMsg;
+      return (async () => {
         await ctx.reply(text);
         return false;
-      }
+      })();
+    }
+
+    // ── admin gate (async check) ───────────────────────────────────────────
+    if (entry.admin) {
+      return (async () => {
+        const isAdmin = await ctx.isGroupAdmin();
+        if (!isAdmin) {
+          emitEvent(ctx, "admin");
+          if (!canReplyDeny(ctx.sender)) return false;
+          const text =
+            typeof adminMsg === "function" ? adminMsg(ctx) : adminMsg;
+          await ctx.reply(text);
+          return false;
+        }
+      })();
     }
   };
 }

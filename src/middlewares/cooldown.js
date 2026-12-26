@@ -3,19 +3,14 @@
  * -------------------
  * Enforces a per-user, per-command cooldown.
  *
- * Priority order (highest to lowest):
- *   1. opts.cooldown passed to bot.command()  — per-command override
- *   2. defaultCooldown from config.bt / Bot() — global default
- *   3. 0 (no cooldown)
- *
- * When a user triggers a cooldown the middleware emits the "cooldown" event
- * on the Bot instance and returns `false` to stop the middleware chain —
- * the command handler is never reached.
- *
- * The store is an in-memory Map keyed "commandName:senderJID". It never
- * grows unboundedly: entries are pruned lazily on each lookup once they've
- * expired, and a periodic sweep cleans up any remaining stale entries every
- * `sweepIntervalMs` milliseconds (default: 5 min).
+ * Optimizations & Hardening:
+ * 1. Canonical Command Identity:
+ *    - Keys by canonical command/subcommand (`parent:sub` or `name`), preventing
+ *      cooldown bypasses via aliases (`!p` vs `!ping`) and avoiding collisions
+ *      between sibling subcommands (`!admin ban` vs `!admin kick`).
+ * 2. Sharded Two-Tier Map (Zero String Concatenation on sender lookup):
+ *    - `Map<canonicalCmd, Map<sender, expiry>>` with bounded `maxEntries` per shard.
+ * 3. MISD Synchronous Fast-Path + Clean `.dispose()`.
  */
 
 /**
@@ -23,40 +18,58 @@
  *   defaultCooldown?: number,   // ms; 0 = disabled (default)
  *   message?: string | ((ctx, remainingMs: number) => string),
  *   sweepIntervalMs?: number,   // how often to prune expired entries (default: 300_000)
- *   emitEvent?: (ctx, remainingMs: number) => void,  // hook so Bot can emit "cooldown"
+ *   maxEntriesPerCommand?: number,
+ *   emitEvent?: (ctx, remainingMs: number) => void,
  * }} [opts]
- * @returns {(ctx: import('../Context.js').Context) => Promise<false | void>}
+ * @returns {((ctx: import('../Context.js').Context) => Promise<false | void> | false | void) & { dispose: () => void }}
  */
 export function cooldown(opts = {}) {
   const defaultMs = opts.defaultCooldown ?? 0;
   const sweepMs = opts.sweepIntervalMs ?? 300_000;
+  const maxEntriesPerCommand = opts.maxEntriesPerCommand ?? 10_000;
   const emitEvent = opts.emitEvent ?? (() => {});
 
-  /** @type {Map<string, number>} key → expiry timestamp */
+  /** @type {Map<string, Map<string, number>>} canonicalCmd → (sender → expiry) */
   const store = new Map();
+  /** Throttle warning replies to max 1 per sender per cooldown window (anti-amplification) */
+  const warned = new Map();
 
-  // Periodic sweep — remove entries whose cooldown has already expired.
   const sweepTimer = setInterval(() => {
     const now = Date.now();
-    for (const [k, expiry] of store) {
-      if (expiry <= now) store.delete(k);
+    for (const [cmd, senderMap] of store) {
+      for (const [sender, expiry] of senderMap) {
+        if (expiry <= now) senderMap.delete(sender);
+      }
+      if (senderMap.size === 0) store.delete(cmd);
+    }
+    for (const [wKey, exp] of warned) {
+      if (exp <= now) warned.delete(wKey);
     }
   }, sweepMs);
 
-  // Don't keep the process alive just for cleanup.
   if (sweepTimer.unref) sweepTimer.unref();
 
-  return async (ctx) => {
+  const middleware = (ctx) => {
     if (!ctx.command) return;
 
-    // Resolve cooldown duration for this command.
-    // ctx._commandEntry is attached by PluginManager before running middlewares.
-    const commandMs = ctx._commandEntry?.cooldown ?? 0;
+    const entry = ctx._commandEntry;
+    const commandMs = entry?.cooldown ?? 0;
     const ms = commandMs > 0 ? commandMs : defaultMs;
     if (ms <= 0) return;
 
-    const key = `${ctx.command}:${ctx.sender}`;
-    const expiry = store.get(key) ?? 0;
+    // Canonical identity prevents alias bypass and separates sibling subcommands
+    const cmdKey = entry?.parent
+      ? `${entry.parent.name}:${entry.name}`
+      : (entry?.name ?? ctx.command);
+    const sender = ctx.sender;
+
+    let senderMap = store.get(cmdKey);
+    if (!senderMap) {
+      senderMap = new Map();
+      store.set(cmdKey, senderMap);
+    }
+
+    const expiry = senderMap.get(sender) ?? 0;
     const now = Date.now();
 
     if (now < expiry) {
@@ -64,18 +77,36 @@ export function cooldown(opts = {}) {
       emitEvent(ctx, remainingMs);
 
       if (opts.message) {
-        const text =
-          typeof opts.message === "function"
-            ? opts.message(ctx, remainingMs)
-            : opts.message;
-        await ctx.reply(text);
+        const warnKey = `${cmdKey}:${sender}`;
+        if ((warned.get(warnKey) ?? 0) < expiry) {
+          warned.set(warnKey, expiry);
+          const text =
+            typeof opts.message === "function"
+              ? opts.message(ctx, remainingMs)
+              : opts.message;
+          return (async () => {
+            await ctx.reply(text);
+            return false;
+          })();
+        }
       }
 
-      return false; // stop chain
+      return false; // synchronous stop
     }
 
-    // Record new expiry — set BEFORE running the handler so concurrent
-    // messages from the same user don't both slip through.
-    store.set(key, now + ms);
+    if (senderMap.size >= maxEntriesPerCommand && !senderMap.has(sender)) {
+      const firstKey = senderMap.keys().next().value;
+      if (firstKey !== undefined) senderMap.delete(firstKey);
+    }
+
+    senderMap.set(sender, now + ms);
   };
+
+  middleware.dispose = () => {
+    clearInterval(sweepTimer);
+    store.clear();
+    warned.clear();
+  };
+
+  return middleware;
 }

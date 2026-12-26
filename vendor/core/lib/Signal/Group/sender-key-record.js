@@ -17,9 +17,20 @@ export class SenderKeyRecord {
         if (keyId === undefined && this.senderKeyStates.length) {
             return this.senderKeyStates[this.senderKeyStates.length - 1];
         }
-        return this.senderKeyStates.find(state => state.getKeyId() === keyId);
+        // Search newest-to-oldest so refreshed SKDMs always win over stale duplicates
+        for (let i = this.senderKeyStates.length - 1; i >= 0; i--) {
+            if (this.senderKeyStates[i].getKeyId() === keyId) {
+                return this.senderKeyStates[i];
+            }
+        }
+        return undefined;
     }
     addSenderKeyState(id, iteration, chainKey, signatureKey) {
+        // Remove any prior state with the same senderKeyId to prevent stale shadowing & slot waste
+        const existingIdx = this.senderKeyStates.findIndex(state => state.getKeyId() === id);
+        if (existingIdx !== -1) {
+            this.senderKeyStates.splice(existingIdx, 1);
+        }
         this.senderKeyStates.push(new SenderKeyState(id, iteration, chainKey, null, signatureKey));
         if (this.senderKeyStates.length > this.MAX_STATES) {
             this.senderKeyStates.shift();

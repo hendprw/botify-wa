@@ -1,35 +1,59 @@
 import { DisconnectReason } from "../../vendor/core/lib/index.js";
 
 /**
+ * Fatal DisconnectReasons where automatic reconnection MUST NOT run —
+ * hammering login on these states either causes infinite dual-session
+ * kick loops (440) or escalates account restrictions into permanent bans (403).
+ */
+const NON_RECOVERABLE_REASONS = new Set([
+  DisconnectReason.loggedOut,           // 401 — session logged out
+  DisconnectReason.forbidden,           // 403 — account restricted / banned
+  DisconnectReason.multideviceMismatch, // 411 — protocol mismatch
+  DisconnectReason.connectionReplaced,  // 440 — another session took over
+  DisconnectReason.badSession,          // 500 — corrupted local auth state
+]);
+
+/**
  * reconnect
  * ---------
- * Exponential-backoff auto-reconnect, purely orchestration on top of
- * `connection.js`'s `start()`. Owns:
- *   - deciding whether a "close" event should trigger a reconnect
- *     (anything except `loggedOut`)
- *   - computing the next backoff delay (base * 2^attempt, capped at max)
- *   - scheduling/clearing the reconnect timer
- *
- * State (`this._reconnectAttempts`, `this._reconnectTimer`) is initialized
- * in the Bot constructor; these methods just read/mutate it.
+ * Safe, jittered exponential-backoff auto-reconnect on top of `connection.js`.
+ *  - Never reconnects when `this._stopping` is true (intentional stop)
+ *  - Never reconnects on fatal reasons (401/403/411/440/500)
+ *  - Fast-restarts (~350ms) on 515 (`restartRequired`, normal after QR link)
+ *  - Adds randomized jitter & caps total retry attempts (`maxReconnectAttempts`)
  */
 export const reconnectMethods = {
   /**
-   * Handle a `connection === "close"` update: emit "disconnect" and, unless
-   * the socket was logged out, schedule a reconnect attempt.
+   * Handle a `connection === "close"` update: emit "disconnect" and, if
+   * recoverable, schedule a jittered reconnect attempt.
    * @param {import('../../vendor/core/lib/index.js').BaileysEventMap['connection.update']['lastDisconnect']} lastDisconnect
    */
   _handleDisconnect(lastDisconnect) {
-    const statusCode     = lastDisconnect?.error?.output?.statusCode;
-    const shouldReconnect = statusCode !== DisconnectReason.loggedOut;
+    if (this._stopping) return;
 
-    if (!shouldReconnect) {
-      this._emit("disconnect", { statusCode, willReconnect: false });
+    const statusCode = lastDisconnect?.error?.output?.statusCode;
+    const isFatal = NON_RECOVERABLE_REASONS.has(statusCode);
+    const maxAttempts = this.options.maxReconnectAttempts ?? 12;
+    const exceededMax = this._reconnectAttempts >= maxAttempts;
+
+    if (isFatal || exceededMax) {
+      const reason = isFatal
+        ? `fatal disconnect (${statusCode})`
+        : `max reconnect attempts reached (${maxAttempts})`;
+      this._recordLog("error", `Not reconnecting: ${reason}`);
+      this._emit("disconnect", {
+        statusCode,
+        willReconnect: false,
+        reason,
+      });
       return;
     }
 
-    const delay = this._nextReconnectDelay();
+    // 515 restartRequired is standard right after pairing — reconnect quickly without backoff penalty
+    const isRestartRequired = statusCode === DisconnectReason.restartRequired;
+    const delay = isRestartRequired ? 350 : this._nextReconnectDelay();
 
+    this._setStatus("reconnecting");
     this._emit("disconnect", {
       statusCode,
       willReconnect: true,
@@ -37,21 +61,28 @@ export const reconnectMethods = {
       attempt: this._reconnectAttempts,
     });
 
-    this._reconnectTimer = setTimeout(() => this.start(), delay);
+    this._reconnectTimer = setTimeout(() => {
+      if (this._stopping) return;
+      this.start().catch((err) => {
+        this._handleError(err, null);
+        this._handleDisconnect({ error: err });
+      });
+    }, delay);
   },
 
   /**
-   * Computes the next backoff delay and bumps the attempt counter as a
-   * side effect (mirrors the previous inline behavior in Bot.start()).
+   * Computes the next jittered exponential backoff delay (±25% jitter) and
+   * increments the attempt counter.
    * @returns {number} delay in ms
    */
   _nextReconnectDelay() {
-    const delay = Math.min(
+    const raw = Math.min(
       this.options.reconnectBaseDelay * 2 ** this._reconnectAttempts,
       this.options.reconnectMaxDelay
     );
+    const jittered = Math.round(raw * (0.75 + Math.random() * 0.5));
     this._reconnectAttempts++;
-    return delay;
+    return Math.min(jittered, this.options.reconnectMaxDelay);
   },
 
   /** Clears any pending reconnect timer. Safe to call when none is set. */

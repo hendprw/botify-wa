@@ -1420,6 +1420,48 @@ export const makeMessagesSocket = (config) => {
     sendMessage: async (jid, content, options = {}) => {
       const userJid = authState.creds.me.id;
       const { quoted } = options;
+      // buttonLocation: tombol dengan header lokasi + thumbnail (port @levvsync/baileys / refrensiutama)
+      // { buttonLocation: { text, footer?, title?, address?, thumbnail, buttons: [{ id, text, type?, params? }] } }
+      if (
+        typeof content === "object" &&
+        content !== null &&
+        "buttonLocation" in content
+      ) {
+        const buttonLocation = content.buttonLocation || {};
+        content = {
+          ...content,
+          buttonsMessage: {
+            contentText: buttonLocation.text || "",
+            footerText: buttonLocation.footer || "",
+            headerType: 6,
+            locationMessage: {
+              degreesLatitude: buttonLocation.latitude || 0,
+              degreesLongitude: buttonLocation.longitude || 0,
+              name: buttonLocation.title || buttonLocation.text || "",
+              address: buttonLocation.address || "",
+              jpegThumbnail: buttonLocation.thumbnail,
+            },
+            buttons: (buttonLocation.buttons || []).map((button) => ({
+              buttonId: button.id || button.buttonId || "",
+              buttonText: { displayText: button.text || button.displayText || "" },
+              type: button.type && typeof button.type === "number" ? button.type : 1,
+              ...(button.type === "single_select" || button.nativeFlowInfo
+                ? {
+                    nativeFlowInfo: {
+                      name: button.nativeFlowInfo?.name || "single_select",
+                      paramsJson:
+                        button.nativeFlowInfo?.paramsJson ||
+                        JSON.stringify(
+                          button.params || { title: button.text, sections: [] }
+                        ),
+                    },
+                  }
+                : {}),
+            })),
+          },
+        };
+        delete content.buttonLocation;
+      }
       const messageType = ourin.detectType(content);
       if (
         typeof content === "object" &&

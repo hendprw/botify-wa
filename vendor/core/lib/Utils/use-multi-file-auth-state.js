@@ -1,5 +1,5 @@
 import { Mutex } from 'async-mutex';
-import { mkdir, readFile, stat, unlink, writeFile } from 'fs/promises';
+import { mkdir, readFile, rename, stat, unlink, writeFile } from 'fs/promises';
 import { join } from 'path';
 import { proto } from '../../WAProto/index.js';
 import { initAuthCreds } from './auth-utils.js';
@@ -7,16 +7,24 @@ import { BufferJSON } from './generics.js';
 // We need to lock files due to the fact that we are using async functions to read and write files
 // https://github.com/WhiskeySockets/Baileys/issues/794
 // https://github.com/nodejs/node/issues/26338
-// Use a Map to store mutexes for each file path
+// Ref-counted per-file mutexes so fileLocks never leaks memory over long uptimes
 const fileLocks = new Map();
-// Get or create a mutex for a specific file path
-const getFileLock = (path) => {
-    let mutex = fileLocks.get(path);
-    if (!mutex) {
-        mutex = new Mutex();
-        fileLocks.set(path, mutex);
+const withFileLock = async (path, fn) => {
+    let entry = fileLocks.get(path);
+    if (!entry) {
+        entry = { mutex: new Mutex(), refs: 0 };
+        fileLocks.set(path, entry);
     }
-    return mutex;
+    entry.refs += 1;
+    try {
+        return await entry.mutex.runExclusive(fn);
+    }
+    finally {
+        entry.refs -= 1;
+        if (entry.refs <= 0) {
+            fileLocks.delete(path);
+        }
+    }
 };
 /**
  * stores the full authentication state in a single folder.
@@ -29,46 +37,49 @@ export const useMultiFileAuthState = async (folder) => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const writeData = async (data, file) => {
         const filePath = join(folder, fixFileName(file));
-        const mutex = getFileLock(filePath);
-        return mutex.acquire().then(async (release) => {
+        return withFileLock(filePath, async () => {
+            const payload = JSON.stringify(data, BufferJSON.replacer);
+            const tmpPath = `${filePath}.${process.pid}.${Date.now()}.tmp`;
             try {
-                await writeFile(filePath, JSON.stringify(data, BufferJSON.replacer));
+                await writeFile(tmpPath, payload);
+                await rename(tmpPath, filePath);
             }
-            finally {
-                release();
+            catch {
+                await unlink(tmpPath).catch(() => {});
+                await writeFile(filePath, payload);
             }
         });
     };
     const readData = async (file) => {
-        try {
-            const filePath = join(folder, fixFileName(file));
-            const mutex = getFileLock(filePath);
-            return await mutex.acquire().then(async (release) => {
+        const filePath = join(folder, fixFileName(file));
+        return withFileLock(filePath, async () => {
+            for (let attempt = 0; attempt < 3; attempt++) {
                 try {
                     const data = await readFile(filePath, { encoding: 'utf-8' });
                     return JSON.parse(data, BufferJSON.reviver);
                 }
-                finally {
-                    release();
+                catch (error) {
+                    if (error?.code === 'ENOENT') {
+                        return null;
+                    }
+                    if ((error?.code === 'EBUSY' || error?.code === 'EPERM') && attempt < 2) {
+                        await new Promise((r) => setTimeout(r, 15 * (attempt + 1)));
+                        continue;
+                    }
+                    return null;
                 }
-            });
-        }
-        catch (error) {
+            }
             return null;
-        }
+        });
     };
     const removeData = async (file) => {
         try {
             const filePath = join(folder, fixFileName(file));
-            const mutex = getFileLock(filePath);
-            return mutex.acquire().then(async (release) => {
+            return await withFileLock(filePath, async () => {
                 try {
                     await unlink(filePath);
                 }
                 catch {
-                }
-                finally {
-                    release();
                 }
             });
         }
