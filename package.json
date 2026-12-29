@@ -1,6 +1,6 @@
 {
   "name": "botify-wa",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "High-performance WhatsApp multi-device bot framework with bounded per-chat concurrency, interactive CLI, and real-time web dashboard.",
   "keywords": [
     "whatsapp",

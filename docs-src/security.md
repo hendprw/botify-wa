@@ -28,6 +28,9 @@ Use **1.1.1 or later**. If you ran 1.0.0 or earlier, check your followed channel
 
 ## Changelog
 
+### 1.2.1
+- Re-release to publish cleanly to npm after `v1.2.0` tag conflict.
+
 ### 1.2.0
 - Added TypeScript definitions (`types/index.d.ts`) registered via `package.json` `types` and `exports`.
 - Added optional token authentication (`dashboard.token` / `[dashboard] token`) with timing-safe verification, login page, Bearer header, and `HttpOnly; SameSite=Strict` cookie support.

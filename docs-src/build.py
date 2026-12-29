@@ -30,7 +30,7 @@ def head(title, desc, cls):
 
 def header(menu):
     b = '<button class="icon menu" aria-label="Open navigation" aria-expanded="false">☰</button>' if menu else ""
-    return f'''<header>{b}<a class="brand" href="index.html"><img class="l" src="assets/logo-light.svg" alt="botify-wa"><img class="d" src="assets/logo-dark.svg" alt="botify-wa"></a><span class="ver">v1.2.0</span><span class="sp"></span>
+    return f'''<header>{b}<a class="brand" href="index.html"><img class="l" src="assets/logo-light.svg" alt="botify-wa"><img class="d" src="assets/logo-dark.svg" alt="botify-wa"></a><span class="ver">v1.2.1</span><span class="sp"></span>
 <button class="search-btn" aria-label="Search"><span>Search</span><kbd>Ctrl K</kbd></button>
 <nav><a href="getting-started.html">Docs</a><a href="api-context.html">API</a><a href="https://github.com/hendprw/botify-wa">GitHub</a><a href="https://www.npmjs.com/package/botify-wa">npm</a></nav>
 <button class="icon theme" aria-label="Switch theme">◐</button></header>'''
