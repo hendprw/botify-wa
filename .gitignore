@@ -99,3 +99,8 @@ creds.json
 *.tmp
 # Reference source (local only)
 refrensi-utama/
+refrensiutama/
+
+# Local archives & patches
+*.tgz
+*.patch
