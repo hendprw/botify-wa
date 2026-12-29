@@ -1,0 +1,95 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Command line · botify-wa</title><meta name="description" content="Command line"><link rel="icon" href="assets/icon.svg">
+<script>try{var t=localStorage.getItem("theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="style.css"></head><body class="doc"><header><button class="icon menu" aria-label="Open navigation" aria-expanded="false">☰</button><a class="brand" href="index.html"><img class="l" src="assets/logo-light.svg" alt="botify-wa"><img class="d" src="assets/logo-dark.svg" alt="botify-wa"></a><span class="ver">v1.1.1</span><span class="sp"></span>
+<button class="search-btn" aria-label="Search"><span>Search</span><kbd>Ctrl K</kbd></button>
+<nav><a href="getting-started.html">Docs</a><a href="api-context.html">API</a><a href="https://github.com/hendprw/botify-wa">GitHub</a><a href="https://www.npmjs.com/package/botify-wa">npm</a></nav>
+<button class="icon theme" aria-label="Switch theme">◐</button></header><div class="layout"><aside class="side"><h4>Start</h4><a href="getting-started.html">Getting started</a><a href="concepts.html">How it works</a><h4>Guides</h4><a href="commands.html">Commands</a><a href="middleware.html">Middleware</a><a href="plugins.html">Plugins</a><a href="receiving.html">Receiving messages</a><a href="sending.html">Text and media</a><a href="interactive.html">Buttons, lists and polls</a><a href="rich.html">Rich content</a><a href="groups.html">Actions and groups</a><a href="events.html">Events and errors</a><a href="recipes.html">Recipes</a><a href="deployment.html">Deployment</a><h4>Reference</h4><a href="api-bot.html">Bot API</a><a href="api-context.html">Context API</a><a href="configuration.html">Configuration</a><a href="cli.html" class=on aria-current=page>Command line</a><a href="dashboard.html">Web dashboard</a><a href="api-utilities.html">Utilities and exports</a><h4>Help</h4><a href="faq.html">Troubleshooting</a><a href="security.html">Security and changelog</a></aside><main><p class="crumb">Reference</p><article><h1 id="command-line-and-terminal">Command line and terminal</h1>
+<h2 id="npx-botify-wa">npx botify-wa</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Command</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>build &lt;name&gt;</code></td>
+<td>Create a project</td>
+</tr>
+<tr>
+<td><code>start [--port 3000]</code></td>
+<td>Start the current folder with the dashboard</td>
+</tr>
+<tr>
+<td><code>version</code> (<code>-v</code>)</td>
+<td>Print the version</td>
+</tr>
+<tr>
+<td><code>help</code> (<code>-h</code>)</td>
+<td>Show help</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>start</code> creates its own <code>Bot</code>: it reads <code>config.bt</code> and loads <code>./plugins</code> (not subfolders), but <strong>does not run your <code>index.js</code></strong>. It also uses port 3000 unless <code>--port</code> is given, ignoring the port in <code>config.bt</code>.</p>
+<h2 id="terminal-commands">Terminal commands</h2>
+<p>Available while the bot runs in an interactive terminal.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Command</th>
+<th>Aliases</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>/help</code></td>
+<td><code>/?</code></td>
+<td>List commands</td>
+</tr>
+<tr>
+<td><code>/status</code></td>
+<td><code>/stats</code></td>
+<td>Connection, uptime, memory</td>
+</tr>
+<tr>
+<td><code>/plugins</code></td>
+<td><code>/commands</code></td>
+<td>Registered bot commands</td>
+</tr>
+<tr>
+<td><code>/logs</code></td>
+<td></td>
+<td>Last 12 log entries</td>
+</tr>
+<tr>
+<td><code>/qr</code></td>
+<td></td>
+<td>Show the pairing code again</td>
+</tr>
+<tr>
+<td><code>/dashboard</code></td>
+<td><code>/gui</code>, <code>/web</code></td>
+<td>Dashboard URL</td>
+</tr>
+<tr>
+<td><code>/restart</code></td>
+<td><code>/reconnect</code></td>
+<td>Reconnect</td>
+</tr>
+<tr>
+<td><code>/clear</code></td>
+<td><code>/cls</code></td>
+<td>Redraw</td>
+</tr>
+<tr>
+<td><code>/quit</code></td>
+<td><code>/exit</code></td>
+<td>Stop the bot</td>
+</tr>
+</tbody>
+</table></div>
+<p>Turn the interface off with <code>cli: { enabled: false }</code>.</p></article><div class="pager"><a class="prev" href="configuration.html"><small>Previous</small>Configuration</a><a class="next" href="dashboard.html"><small>Next</small>Web dashboard</a></div><p class="edit">botify-wa 1.1.1 · MIT License</p></main><aside class="toc"><h4>On this page</h4><a class="l2" href="#npx-botify-wa">npx botify-wa</a><a class="l2" href="#terminal-commands">Terminal commands</a></aside></div><dialog id="search"><input type="search" placeholder="Search the docs…" aria-label="Search the docs" autocomplete="off"><ul></ul></dialog>
+<script src="search-index.js"></script><script src="app.js"></script></body></html>

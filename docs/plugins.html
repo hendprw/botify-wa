@@ -1,0 +1,82 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Plugins · botify-wa</title><meta name="description" content="Keep one feature per file and load a whole folder."><link rel="icon" href="assets/icon.svg">
+<script>try{var t=localStorage.getItem("theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="style.css"></head><body class="doc"><header><button class="icon menu" aria-label="Open navigation" aria-expanded="false">☰</button><a class="brand" href="index.html"><img class="l" src="assets/logo-light.svg" alt="botify-wa"><img class="d" src="assets/logo-dark.svg" alt="botify-wa"></a><span class="ver">v1.1.1</span><span class="sp"></span>
+<button class="search-btn" aria-label="Search"><span>Search</span><kbd>Ctrl K</kbd></button>
+<nav><a href="getting-started.html">Docs</a><a href="api-context.html">API</a><a href="https://github.com/hendprw/botify-wa">GitHub</a><a href="https://www.npmjs.com/package/botify-wa">npm</a></nav>
+<button class="icon theme" aria-label="Switch theme">◐</button></header><div class="layout"><aside class="side"><h4>Start</h4><a href="getting-started.html">Getting started</a><a href="concepts.html">How it works</a><h4>Guides</h4><a href="commands.html">Commands</a><a href="middleware.html">Middleware</a><a href="plugins.html" class=on aria-current=page>Plugins</a><a href="receiving.html">Receiving messages</a><a href="sending.html">Text and media</a><a href="interactive.html">Buttons, lists and polls</a><a href="rich.html">Rich content</a><a href="groups.html">Actions and groups</a><a href="events.html">Events and errors</a><a href="recipes.html">Recipes</a><a href="deployment.html">Deployment</a><h4>Reference</h4><a href="api-bot.html">Bot API</a><a href="api-context.html">Context API</a><a href="configuration.html">Configuration</a><a href="cli.html">Command line</a><a href="dashboard.html">Web dashboard</a><a href="api-utilities.html">Utilities and exports</a><h4>Help</h4><a href="faq.html">Troubleshooting</a><a href="security.html">Security and changelog</a></aside><main><p class="crumb">Guides</p><article><h1 id="plugins">Plugins</h1>
+<p>Keep one feature per file and load a whole folder.</p>
+<h2 id="write-a-plugin">Write a plugin</h2>
+<p>A plugin is a <code>.js</code> file whose default export is a function receiving the bot. It may be async.</p>
+<figure class="code"><figcaption><span>JavaScript</span><button type="button">Copy</button></figcaption><pre><code><span class="c1">// plugins/greet.js</span>
+<span class="k">export</span><span class="w"> </span><span class="k">default</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="p">(</span><span class="nx">bot</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">bot</span><span class="p">.</span><span class="nx">command</span><span class="p">(</span><span class="s2">"greet"</span><span class="p">,</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="p">(</span><span class="nx">ctx</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">await</span><span class="w"> </span><span class="nx">ctx</span><span class="p">.</span><span class="nx">reply</span><span class="p">(</span><span class="sb">`Hi </span><span class="si">${</span><span class="nx">ctx</span><span class="p">.</span><span class="nx">pushName</span><span class="si">}</span><span class="sb">!`</span><span class="p">);</span>
+<span class="w">  </span><span class="p">},</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">category</span><span class="o">:</span><span class="w"> </span><span class="s2">"General"</span><span class="p">,</span><span class="w"> </span><span class="nx">description</span><span class="o">:</span><span class="w"> </span><span class="s2">"Say hello"</span><span class="w"> </span><span class="p">});</span>
+
+<span class="w">  </span><span class="nx">bot</span><span class="p">.</span><span class="nx">on</span><span class="p">(</span><span class="s2">"message"</span><span class="p">,</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="p">(</span><span class="nx">ctx</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="nx">ctx</span><span class="p">.</span><span class="nx">fromMe</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="o">!</span><span class="nx">ctx</span><span class="p">.</span><span class="nx">command</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nx">ctx</span><span class="p">.</span><span class="nx">text</span><span class="p">.</span><span class="nx">toLowerCase</span><span class="p">()</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="s2">"hello"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="k">await</span><span class="w"> </span><span class="nx">ctx</span><span class="p">.</span><span class="nx">reply</span><span class="p">(</span><span class="s2">"Hello!"</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">});</span>
+<span class="p">}</span>
+</code></pre></figure>
+<h2 id="load-a-folder">Load a folder</h2>
+<figure class="code"><figcaption><span>JavaScript</span><button type="button">Copy</button></figcaption><pre><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">Bot</span><span class="p">,</span><span class="w"> </span><span class="nx">loadPlugins</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"botify-wa"</span><span class="p">;</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">bot</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nx">Bot</span><span class="p">();</span>
+<span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">loaded</span><span class="p">,</span><span class="w"> </span><span class="nx">failed</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">loadPlugins</span><span class="p">(</span><span class="nx">bot</span><span class="p">,</span><span class="w"> </span><span class="s2">"./plugins"</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">recursive</span><span class="o">:</span><span class="w"> </span><span class="kc">true</span><span class="w"> </span><span class="p">});</span>
+<span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">failed</span><span class="p">.</span><span class="nx">length</span><span class="p">)</span><span class="w"> </span><span class="nx">console</span><span class="p">.</span><span class="nx">error</span><span class="p">(</span><span class="nx">failed</span><span class="p">.</span><span class="nx">map</span><span class="p">((</span><span class="nx">f</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">f</span><span class="p">.</span><span class="nx">file</span><span class="p">));</span>
+<span class="k">await</span><span class="w"> </span><span class="nx">bot</span><span class="p">.</span><span class="nx">start</span><span class="p">();</span>
+</code></pre></figure>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Behavior</th>
+<th>Detail</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Path</td>
+<td>Relative to the current working directory</td>
+</tr>
+<tr>
+<td>Files</td>
+<td><code>.js</code> only, loaded in sorted order</td>
+</tr>
+<tr>
+<td>Subfolders</td>
+<td>Only with <code>recursive: true</code></td>
+</tr>
+<tr>
+<td>Errors</td>
+<td>A broken file is logged and listed in <code>failed</code>; the others still load</td>
+</tr>
+<tr>
+<td>Missing or empty folder</td>
+<td>A warning, and empty lists</td>
+</tr>
+</tbody>
+</table></div>
+<p>Later files override earlier commands with the same name. There is no hot reload: restart, or use <code>npm run dev</code> in a generated project.</p>
+<div class="admonition note">
+<p class="admonition-title">Helper files</p>
+<p>Every <code>.js</code> file in the folder is treated as a plugin. Keep shared helpers outside it, for example in <code>lib/</code>.</p>
+</div>
+<h2 id="share-state-between-plugins">Share state between plugins</h2>
+<figure class="code"><figcaption><span>JavaScript</span><button type="button">Copy</button></figcaption><pre><code><span class="c1">// lib/store.js</span>
+<span class="k">export</span><span class="w"> </span><span class="kd">const</span><span class="w"> </span><span class="nx">store</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nb">Map</span><span class="p">();</span>
+</code></pre></figure>
+<figure class="code"><figcaption><span>JavaScript</span><button type="button">Copy</button></figcaption><pre><code><span class="c1">// plugins/note.js</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">store</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"../lib/store.js"</span><span class="p">;</span>
+
+<span class="k">export</span><span class="w"> </span><span class="k">default</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="p">(</span><span class="nx">bot</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">bot</span><span class="p">.</span><span class="nx">command</span><span class="p">(</span><span class="s2">"save"</span><span class="p">,</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="p">(</span><span class="nx">ctx</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">store</span><span class="p">.</span><span class="nx">set</span><span class="p">(</span><span class="nx">ctx</span><span class="p">.</span><span class="nx">sender</span><span class="p">,</span><span class="w"> </span><span class="nx">ctx</span><span class="p">.</span><span class="nx">args</span><span class="p">.</span><span class="nx">join</span><span class="p">(</span><span class="s2">" "</span><span class="p">));</span>
+<span class="w">    </span><span class="k">await</span><span class="w"> </span><span class="nx">ctx</span><span class="p">.</span><span class="nx">reply</span><span class="p">(</span><span class="s2">"Saved."</span><span class="p">);</span>
+<span class="w">  </span><span class="p">}).</span><span class="nx">sub</span><span class="p">(</span><span class="s2">"show"</span><span class="p">,</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="p">(</span><span class="nx">ctx</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">ctx</span><span class="p">.</span><span class="nx">reply</span><span class="p">(</span><span class="nx">store</span><span class="p">.</span><span class="nx">get</span><span class="p">(</span><span class="nx">ctx</span><span class="p">.</span><span class="nx">sender</span><span class="p">)</span><span class="w"> </span><span class="o">??</span><span class="w"> </span><span class="s2">"Nothing saved."</span><span class="p">));</span>
+<span class="p">}</span>
+</code></pre></figure>
+<p>This store is lost on restart. Use a file or database for anything you must keep.</p></article><div class="pager"><a class="prev" href="middleware.html"><small>Previous</small>Middleware</a><a class="next" href="receiving.html"><small>Next</small>Receiving messages</a></div><p class="edit">botify-wa 1.1.1 · MIT License</p></main><aside class="toc"><h4>On this page</h4><a class="l2" href="#write-a-plugin">Write a plugin</a><a class="l2" href="#load-a-folder">Load a folder</a><a class="l2" href="#share-state-between-plugins">Share state between plugins</a></aside></div><dialog id="search"><input type="search" placeholder="Search the docs…" aria-label="Search the docs" autocomplete="off"><ul></ul></dialog>
+<script src="search-index.js"></script><script src="app.js"></script></body></html>

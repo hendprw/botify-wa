@@ -1,14 +1,28 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>botify-wa</title><meta name="description" content="WhatsApp bot framework for Node.js"><link rel="icon" href="assets/icon.svg"><link rel="stylesheet" href="style.css"></head><body><header><a href="index.html"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/logo-dark.svg"><img src="assets/logo-light.svg" alt="botify-wa"></picture></a><span class="sp"></span><nav><a href="docs.html">Docs</a><a href="https://github.com/hendprw/botify-wa">GitHub</a><a href="https://www.npmjs.com/package/botify-wa">npm</a></nav></header><div class="hero"><h1>Build WhatsApp bots in Node.js with commands and plugins</h1><p>botify-wa handles routing, permissions, cooldowns and reconnects, so your code is mostly command handlers.</p><p><a class="btn p" href="docs.html#quick-start">Get started</a><a class="btn" href="docs.html">Documentation</a></p>
-<div class="two"><div><h3>Create a project</h3><pre><code>npx botify-wa build my-bot
-cd my-bot
-npm install
-npm start</code></pre><h3>Or write it yourself</h3><pre><code>import { Bot } from &quot;botify-wa&quot;;
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>botify-wa · WhatsApp bots in Node.js</title><meta name="description" content="WhatsApp bot framework for Node.js"><link rel="icon" href="assets/icon.svg">
+<script>try{var t=localStorage.getItem("theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="style.css"></head><body class="home"><header><a class="brand" href="index.html"><img class="l" src="assets/logo-light.svg" alt="botify-wa"><img class="d" src="assets/logo-dark.svg" alt="botify-wa"></a><span class="ver">v1.1.1</span><span class="sp"></span>
+<button class="search-btn" aria-label="Search"><span>Search</span><kbd>Ctrl K</kbd></button>
+<nav><a href="getting-started.html">Docs</a><a href="api-context.html">API</a><a href="https://github.com/hendprw/botify-wa">GitHub</a><a href="https://www.npmjs.com/package/botify-wa">npm</a></nav>
+<button class="icon theme" aria-label="Switch theme">◐</button></header><section class="hero"><div><h1>WhatsApp bots, written as <em>commands</em>.</h1>
+<p>botify-wa handles routing, permissions, cooldowns and reconnects, so your code is mostly command handlers.</p>
+<p><a class="btn p" href="getting-started.html">Get started</a><a class="btn" href="api-context.html">API reference</a></p></div>
+<div><figure class="code"><figcaption><span>JavaScript</span><button type="button">Copy</button></figcaption><pre><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">Bot</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"botify-wa"</span><span class="p">;</span>
 
-const bot = new Bot({ prefix: &quot;!&quot; });
+<span class="kd">const</span><span class="w"> </span><span class="nx">bot</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nx">Bot</span><span class="p">({</span><span class="w"> </span><span class="nx">prefix</span><span class="o">:</span><span class="w"> </span><span class="s2">"!"</span><span class="w"> </span><span class="p">});</span>
 
-bot.command(&quot;ping&quot;, async (ctx) =&gt; {
-  await ctx.reply(&quot;pong&quot;);
-});
+<span class="nx">bot</span><span class="p">.</span><span class="nx">command</span><span class="p">(</span><span class="s2">"ping"</span><span class="p">,</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="p">(</span><span class="nx">ctx</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">await</span><span class="w"> </span><span class="nx">ctx</span><span class="p">.</span><span class="nx">reply</span><span class="p">(</span><span class="s2">"pong"</span><span class="p">);</span>
+<span class="p">});</span>
 
-await bot.start();</code></pre></div>
-<div><dl><dt>Commands</dt><dd>Aliases, sub-commands, per-sender cooldowns, owner and group admin checks.</dd><dt>Plugins</dt><dd>One file per feature, loaded from a folder.</dd><dt>Messages</dt><dd>Text, media, polls, buttons, lists and more from the same context object.</dd><dt>Terminal and dashboard</dt><dd>Pair by QR code, read logs and reconnect. The dashboard runs on your machine only.</dd><dt>Unofficial protocol</dt><dd>Not affiliated with WhatsApp or Meta. Accounts can be restricted or banned.</dd></dl></div></div></div><footer>MIT License. Uses a vendored copy of Baileys.</footer><script src="app.js"></script></body></html>
+<span class="k">await</span><span class="w"> </span><span class="nx">bot</span><span class="p">.</span><span class="nx">start</span><span class="p">();</span>
+</code></pre></figure></div></section>
+<section class="wrap"><h2>Create a project</h2><figure class="code"><figcaption><span>Terminal</span><button type="button">Copy</button></figcaption><pre><code>npx<span class="w"> </span>botify-wa<span class="w"> </span>build<span class="w"> </span>my-bot
+<span class="nb">cd</span><span class="w"> </span>my-bot
+npm<span class="w"> </span>install
+npm<span class="w"> </span>start
+</code></pre></figure>
+<div class="cards"><a href="commands.html"><strong>Commands</strong><span>Aliases, sub-commands, cooldowns, owner and group admin checks.</span></a><a href="plugins.html"><strong>Plugins</strong><span>One file per feature, loaded from a folder.</span></a><a href="sending.html"><strong>Messages</strong><span>Text, media, stickers, albums and link cards.</span></a><a href="interactive.html"><strong>Interactive</strong><span>Buttons, list menus, polls, contacts and locations.</span></a><a href="dashboard.html"><strong>Terminal and dashboard</strong><span>Pair by QR code, read logs and reconnect, locally.</span></a><a href="concepts.html"><strong>Built-in safeguards</strong><span>Per-chat queues, outbound pacing and reconnect backoff.</span></a></div>
+<div class="note">botify-wa uses an unofficial protocol and is not affiliated with WhatsApp or Meta. Accounts can be restricted or banned.</div></section>
+<footer>MIT License. Uses a vendored copy of Baileys.</footer><dialog id="search"><input type="search" placeholder="Search the docs…" aria-label="Search the docs" autocomplete="off"><ul></ul></dialog>
+<script src="search-index.js"></script><script src="app.js"></script></body></html>

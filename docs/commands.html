@@ -1,0 +1,143 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Commands · botify-wa</title><meta name="description" content="Register commands, group them, and control who can run them."><link rel="icon" href="assets/icon.svg">
+<script>try{var t=localStorage.getItem("theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="style.css"></head><body class="doc"><header><button class="icon menu" aria-label="Open navigation" aria-expanded="false">☰</button><a class="brand" href="index.html"><img class="l" src="assets/logo-light.svg" alt="botify-wa"><img class="d" src="assets/logo-dark.svg" alt="botify-wa"></a><span class="ver">v1.1.1</span><span class="sp"></span>
+<button class="search-btn" aria-label="Search"><span>Search</span><kbd>Ctrl K</kbd></button>
+<nav><a href="getting-started.html">Docs</a><a href="api-context.html">API</a><a href="https://github.com/hendprw/botify-wa">GitHub</a><a href="https://www.npmjs.com/package/botify-wa">npm</a></nav>
+<button class="icon theme" aria-label="Switch theme">◐</button></header><div class="layout"><aside class="side"><h4>Start</h4><a href="getting-started.html">Getting started</a><a href="concepts.html">How it works</a><h4>Guides</h4><a href="commands.html" class=on aria-current=page>Commands</a><a href="middleware.html">Middleware</a><a href="plugins.html">Plugins</a><a href="receiving.html">Receiving messages</a><a href="sending.html">Text and media</a><a href="interactive.html">Buttons, lists and polls</a><a href="rich.html">Rich content</a><a href="groups.html">Actions and groups</a><a href="events.html">Events and errors</a><a href="recipes.html">Recipes</a><a href="deployment.html">Deployment</a><h4>Reference</h4><a href="api-bot.html">Bot API</a><a href="api-context.html">Context API</a><a href="configuration.html">Configuration</a><a href="cli.html">Command line</a><a href="dashboard.html">Web dashboard</a><a href="api-utilities.html">Utilities and exports</a><h4>Help</h4><a href="faq.html">Troubleshooting</a><a href="security.html">Security and changelog</a></aside><main><p class="crumb">Guides</p><article><h1 id="commands">Commands</h1>
+<p>Register commands, group them, and control who can run them.</p>
+<h2 id="register-a-command">Register a command</h2>
+<figure class="code"><figcaption><span>JavaScript</span><button type="button">Copy</button></figcaption><pre><code><span class="nx">bot</span><span class="p">.</span><span class="nx">command</span><span class="p">(</span><span class="nx">name</span><span class="p">,</span><span class="w"> </span><span class="nx">handler</span><span class="p">,</span><span class="w"> </span><span class="nx">options</span><span class="p">);</span>
+</code></pre></figure>
+<figure class="code"><figcaption><span>JavaScript</span><button type="button">Copy</button></figcaption><pre><code><span class="nx">bot</span><span class="p">.</span><span class="nx">command</span><span class="p">(</span><span class="s2">"echo"</span><span class="p">,</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="p">(</span><span class="nx">ctx</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="nx">ctx</span><span class="p">.</span><span class="nx">args</span><span class="p">.</span><span class="nx">length</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="nx">ctx</span><span class="p">.</span><span class="nx">reply</span><span class="p">(</span><span class="s2">"Usage: !echo &lt;text&gt;"</span><span class="p">);</span>
+<span class="w">  </span><span class="k">await</span><span class="w"> </span><span class="nx">ctx</span><span class="p">.</span><span class="nx">reply</span><span class="p">(</span><span class="nx">ctx</span><span class="p">.</span><span class="nx">args</span><span class="p">.</span><span class="nx">join</span><span class="p">(</span><span class="s2">" "</span><span class="p">));</span>
+<span class="p">},</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">aliases</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"say"</span><span class="p">],</span>
+<span class="w">  </span><span class="nx">description</span><span class="o">:</span><span class="w"> </span><span class="s2">"Repeat your text"</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">category</span><span class="o">:</span><span class="w"> </span><span class="s2">"Tools"</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">cooldown</span><span class="o">:</span><span class="w"> </span><span class="mf">3000</span><span class="p">,</span>
+<span class="p">});</span>
+</code></pre></figure>
+<p>Names and aliases are case-insensitive. Registering an existing name <strong>replaces</strong> the old command.</p>
+<h2 id="options">Options</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Type</th>
+<th>Default</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>aliases</code></td>
+<td><code>string[]</code></td>
+<td><code>[]</code></td>
+<td>Other names</td>
+</tr>
+<tr>
+<td><code>description</code></td>
+<td><code>string</code></td>
+<td><code>""</code></td>
+<td>Shown in menus and the dashboard</td>
+</tr>
+<tr>
+<td><code>category</code></td>
+<td><code>string</code></td>
+<td><code>null</code></td>
+<td>Group in menus</td>
+</tr>
+<tr>
+<td><code>cooldown</code></td>
+<td><code>number</code></td>
+<td><code>0</code></td>
+<td>Milliseconds between uses, per sender</td>
+</tr>
+<tr>
+<td><code>owner</code></td>
+<td><code>boolean</code></td>
+<td><code>false</code></td>
+<td>Only listed owners</td>
+</tr>
+<tr>
+<td><code>admin</code></td>
+<td><code>boolean</code></td>
+<td><code>false</code></td>
+<td>Only group admins. Always denied in private chats</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="arguments">Arguments</h2>
+<p>The text after the command is split on whitespace.</p>
+<figure class="code"><figcaption><span>JavaScript</span><button type="button">Copy</button></figcaption><pre><code><span class="c1">// "!remind 10 buy milk"</span>
+<span class="nx">ctx</span><span class="p">.</span><span class="nx">command</span><span class="p">;</span><span class="w">            </span><span class="c1">// "remind"</span>
+<span class="nx">ctx</span><span class="p">.</span><span class="nx">args</span><span class="p">;</span><span class="w">               </span><span class="c1">// ["10", "buy", "milk"]</span>
+<span class="kd">const</span><span class="w"> </span><span class="p">[</span><span class="nx">minutes</span><span class="p">,</span><span class="w"> </span><span class="p">...</span><span class="nx">words</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">ctx</span><span class="p">.</span><span class="nx">args</span><span class="p">;</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">note</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">words</span><span class="p">.</span><span class="nx">join</span><span class="p">(</span><span class="s2">" "</span><span class="p">);</span>
+</code></pre></figure>
+<p>Line breaks are also separators. To keep the original formatting, slice <code>ctx.text</code>:</p>
+<figure class="code"><figcaption><span>JavaScript</span><button type="button">Copy</button></figcaption><pre><code><span class="kd">const</span><span class="w"> </span><span class="nx">body</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">ctx</span><span class="p">.</span><span class="nx">text</span><span class="p">.</span><span class="nx">slice</span><span class="p">(</span><span class="nx">ctx</span><span class="p">.</span><span class="nx">text</span><span class="p">.</span><span class="nx">indexOf</span><span class="p">(</span><span class="nx">ctx</span><span class="p">.</span><span class="nx">command</span><span class="p">)</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nx">ctx</span><span class="p">.</span><span class="nx">command</span><span class="p">.</span><span class="nx">length</span><span class="p">).</span><span class="nx">trim</span><span class="p">();</span>
+</code></pre></figure>
+<p>(<code>ctx.command</code> is lowercased, so compare against <code>ctx.text.toLowerCase()</code> if users may type capitals.)</p>
+<h2 id="sub-commands">Sub-commands</h2>
+<figure class="code"><figcaption><span>JavaScript</span><button type="button">Copy</button></figcaption><pre><code><span class="nx">bot</span><span class="p">.</span><span class="nx">command</span><span class="p">(</span><span class="s2">"group"</span><span class="p">,</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="p">(</span><span class="nx">ctx</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">await</span><span class="w"> </span><span class="nx">ctx</span><span class="p">.</span><span class="nx">reply</span><span class="p">(</span><span class="s2">"Usage: !group name | admins"</span><span class="p">);</span>
+<span class="p">},</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">category</span><span class="o">:</span><span class="w"> </span><span class="s2">"Group"</span><span class="w"> </span><span class="p">})</span>
+<span class="w">  </span><span class="p">.</span><span class="nx">sub</span><span class="p">(</span><span class="s2">"name"</span><span class="p">,</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="p">(</span><span class="nx">ctx</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">ctx</span><span class="p">.</span><span class="nx">reply</span><span class="p">(</span><span class="k">await</span><span class="w"> </span><span class="nx">ctx</span><span class="p">.</span><span class="nx">getGroupName</span><span class="p">()</span><span class="w"> </span><span class="o">??</span><span class="w"> </span><span class="s2">"Not a group"</span><span class="p">))</span>
+<span class="w">  </span><span class="p">.</span><span class="nx">sub</span><span class="p">(</span><span class="s2">"admins"</span><span class="p">,</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="p">(</span><span class="nx">ctx</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">const</span><span class="w"> </span><span class="nx">admins</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">ctx</span><span class="p">.</span><span class="nx">groupAdmins</span><span class="p">();</span>
+<span class="w">    </span><span class="k">await</span><span class="w"> </span><span class="nx">ctx</span><span class="p">.</span><span class="nx">send</span><span class="p">({</span>
+<span class="w">      </span><span class="nx">text</span><span class="o">:</span><span class="w"> </span><span class="nx">admins</span><span class="p">.</span><span class="nx">map</span><span class="p">((</span><span class="nx">j</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="s2">"@"</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nx">j</span><span class="p">.</span><span class="nx">split</span><span class="p">(</span><span class="s2">"@"</span><span class="p">)[</span><span class="mf">0</span><span class="p">]).</span><span class="nx">join</span><span class="p">(</span><span class="s2">"\n"</span><span class="p">)</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="s2">"No admins"</span><span class="p">,</span>
+<span class="w">      </span><span class="nx">mentions</span><span class="o">:</span><span class="w"> </span><span class="nx">admins</span><span class="p">,</span>
+<span class="w">    </span><span class="p">});</span>
+<span class="w">  </span><span class="p">},</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">aliases</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"adm"</span><span class="p">]</span><span class="w"> </span><span class="p">});</span>
+</code></pre></figure>
+<ul>
+<li>Inside a sub-command, <code>ctx.args</code> starts <strong>after</strong> the sub-command and <code>ctx.subcommand</code> holds the word that was typed.</li>
+<li><code>owner</code>, <code>admin</code> and <code>cooldown</code> are inherited from the parent unless overridden.</li>
+<li>One level only: <code>.sub()</code> returns the parent builder.</li>
+<li><code>bot.command()</code> returns a builder, not the bot, so do not chain <code>.command().command()</code>.</li>
+</ul>
+<h2 id="owner-only-commands">Owner-only commands</h2>
+<figure class="code"><figcaption><span>JavaScript</span><button type="button">Copy</button></figcaption><pre><code><span class="kd">const</span><span class="w"> </span><span class="nx">bot</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nx">Bot</span><span class="p">({</span><span class="w"> </span><span class="nx">owners</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"628123456789@s.whatsapp.net"</span><span class="p">]</span><span class="w"> </span><span class="p">});</span>
+
+<span class="nx">bot</span><span class="p">.</span><span class="nx">command</span><span class="p">(</span><span class="s2">"restart"</span><span class="p">,</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="p">(</span><span class="nx">ctx</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">await</span><span class="w"> </span><span class="nx">ctx</span><span class="p">.</span><span class="nx">reply</span><span class="p">(</span><span class="s2">"Restarting…"</span><span class="p">);</span>
+<span class="w">  </span><span class="nx">process</span><span class="p">.</span><span class="nx">exit</span><span class="p">(</span><span class="mf">0</span><span class="p">);</span><span class="w">          </span><span class="c1">// your process manager starts it again</span>
+<span class="p">},</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">owner</span><span class="o">:</span><span class="w"> </span><span class="kc">true</span><span class="w"> </span><span class="p">});</span>
+</code></pre></figure>
+<p>Owners are full JIDs. A phone JID (<code>…@s.whatsapp.net</code>) or a LID (<code>…@lid</code>) both work. <code>ctx.isOwner</code> tells you the result.</p>
+<h2 id="cooldowns">Cooldowns</h2>
+<figure class="code"><figcaption><span>JavaScript</span><button type="button">Copy</button></figcaption><pre><code><span class="kd">const</span><span class="w"> </span><span class="nx">bot</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nx">Bot</span><span class="p">({</span>
+<span class="w">  </span><span class="nx">defaultCooldown</span><span class="o">:</span><span class="w"> </span><span class="mf">2000</span><span class="p">,</span><span class="w">   </span><span class="c1">// for commands without their own</span>
+<span class="w">  </span><span class="nx">cooldownMessage</span><span class="o">:</span><span class="w"> </span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="nx">ms</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="sb">`Wait </span><span class="si">${</span><span class="nb">Math</span><span class="p">.</span><span class="nx">ceil</span><span class="p">(</span><span class="nx">ms</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mf">1000</span><span class="p">)</span><span class="si">}</span><span class="sb"> s.`</span><span class="p">,</span>
+<span class="p">});</span>
+</code></pre></figure>
+<p>Cooldowns are per sender and per command; aliases share one, sub-commands each have their own. Without <code>cooldownMessage</code> the command is ignored silently. The warning is sent once per window.</p>
+<div class="admonition bug">
+<p class="admonition-title">{remaining} is not replaced</p>
+<p>The generated <code>config.bt</code> suggests <code>message = "Tunggu {remaining}s"</code>. In 1.1.1 a string is sent exactly as written. Use the function form in code to show the time.</p>
+</div>
+<h2 id="permission-messages">Permission messages</h2>
+<figure class="code"><figcaption><span>JavaScript</span><button type="button">Copy</button></figcaption><pre><code><span class="ow">new</span><span class="w"> </span><span class="nx">Bot</span><span class="p">({</span>
+<span class="w">  </span><span class="nx">permissionMessages</span><span class="o">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">owner</span><span class="o">:</span><span class="w"> </span><span class="s2">"Owner only."</span><span class="p">,</span>
+<span class="w">    </span><span class="nx">admin</span><span class="o">:</span><span class="w"> </span><span class="p">(</span><span class="nx">ctx</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="sb">`</span><span class="si">${</span><span class="nx">ctx</span><span class="p">.</span><span class="nx">pushName</span><span class="si">}</span><span class="sb">, group admins only.`</span><span class="p">,</span>
+<span class="w">  </span><span class="p">},</span>
+<span class="p">});</span>
+</code></pre></figure>
+<p>Each sender gets a denial reply at most once per 5 seconds. Listen to <code>noPermission</code> to log attempts.</p>
+<h2 id="build-a-menu">Build a menu</h2>
+<figure class="code"><figcaption><span>JavaScript</span><button type="button">Copy</button></figcaption><pre><code><span class="nx">bot</span><span class="p">.</span><span class="nx">command</span><span class="p">(</span><span class="s2">"menu"</span><span class="p">,</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="p">(</span><span class="nx">ctx</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">p</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">bot</span><span class="p">.</span><span class="nx">options</span><span class="p">.</span><span class="nx">prefix</span><span class="p">;</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">text</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[...</span><span class="nx">bot</span><span class="p">.</span><span class="nx">plugins</span><span class="p">.</span><span class="nx">listByCategory</span><span class="p">()]</span>
+<span class="w">    </span><span class="p">.</span><span class="nx">map</span><span class="p">(([</span><span class="nx">category</span><span class="p">,</span><span class="w"> </span><span class="nx">list</span><span class="p">])</span><span class="w"> </span><span class="p">=&gt;</span>
+<span class="w">      </span><span class="sb">`*</span><span class="si">${</span><span class="nx">category</span><span class="si">}</span><span class="sb">*\n`</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nx">list</span><span class="p">.</span><span class="nx">map</span><span class="p">((</span><span class="nx">c</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="sb">`</span><span class="si">${</span><span class="nx">p</span><span class="si">}${</span><span class="nx">c</span><span class="p">.</span><span class="nx">name</span><span class="si">}</span><span class="sb"> — </span><span class="si">${</span><span class="nx">c</span><span class="p">.</span><span class="nx">description</span><span class="si">}</span><span class="sb">`</span><span class="p">).</span><span class="nx">join</span><span class="p">(</span><span class="s2">"\n"</span><span class="p">))</span>
+<span class="w">    </span><span class="p">.</span><span class="nx">join</span><span class="p">(</span><span class="s2">"\n\n"</span><span class="p">);</span>
+<span class="w">  </span><span class="k">await</span><span class="w"> </span><span class="nx">ctx</span><span class="p">.</span><span class="nx">reply</span><span class="p">(</span><span class="nx">text</span><span class="p">);</span>
+<span class="p">});</span>
+</code></pre></figure>
+<p>Commands without a category are listed under <code>uncategorized</code>.</p></article><div class="pager"><a class="prev" href="concepts.html"><small>Previous</small>How it works</a><a class="next" href="middleware.html"><small>Next</small>Middleware</a></div><p class="edit">botify-wa 1.1.1 · MIT License</p></main><aside class="toc"><h4>On this page</h4><a class="l2" href="#register-a-command">Register a command</a><a class="l2" href="#options">Options</a><a class="l2" href="#arguments">Arguments</a><a class="l2" href="#sub-commands">Sub-commands</a><a class="l2" href="#owner-only-commands">Owner-only commands</a><a class="l2" href="#cooldowns">Cooldowns</a><a class="l2" href="#permission-messages">Permission messages</a><a class="l2" href="#build-a-menu">Build a menu</a></aside></div><dialog id="search"><input type="search" placeholder="Search the docs…" aria-label="Search the docs" autocomplete="off"><ul></ul></dialog>
+<script src="search-index.js"></script><script src="app.js"></script></body></html>

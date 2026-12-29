@@ -1,0 +1,44 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Troubleshooting · botify-wa</title><meta name="description" content="Troubleshooting"><link rel="icon" href="assets/icon.svg">
+<script>try{var t=localStorage.getItem("theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="style.css"></head><body class="doc"><header><button class="icon menu" aria-label="Open navigation" aria-expanded="false">☰</button><a class="brand" href="index.html"><img class="l" src="assets/logo-light.svg" alt="botify-wa"><img class="d" src="assets/logo-dark.svg" alt="botify-wa"></a><span class="ver">v1.1.1</span><span class="sp"></span>
+<button class="search-btn" aria-label="Search"><span>Search</span><kbd>Ctrl K</kbd></button>
+<nav><a href="getting-started.html">Docs</a><a href="api-context.html">API</a><a href="https://github.com/hendprw/botify-wa">GitHub</a><a href="https://www.npmjs.com/package/botify-wa">npm</a></nav>
+<button class="icon theme" aria-label="Switch theme">◐</button></header><div class="layout"><aside class="side"><h4>Start</h4><a href="getting-started.html">Getting started</a><a href="concepts.html">How it works</a><h4>Guides</h4><a href="commands.html">Commands</a><a href="middleware.html">Middleware</a><a href="plugins.html">Plugins</a><a href="receiving.html">Receiving messages</a><a href="sending.html">Text and media</a><a href="interactive.html">Buttons, lists and polls</a><a href="rich.html">Rich content</a><a href="groups.html">Actions and groups</a><a href="events.html">Events and errors</a><a href="recipes.html">Recipes</a><a href="deployment.html">Deployment</a><h4>Reference</h4><a href="api-bot.html">Bot API</a><a href="api-context.html">Context API</a><a href="configuration.html">Configuration</a><a href="cli.html">Command line</a><a href="dashboard.html">Web dashboard</a><a href="api-utilities.html">Utilities and exports</a><h4>Help</h4><a href="faq.html" class=on aria-current=page>Troubleshooting</a><a href="security.html">Security and changelog</a></aside><main><p class="crumb">Help</p><article><h1 id="troubleshooting">Troubleshooting</h1>
+<h2 id="connecting">Connecting</h2>
+<h3 id="no-qr-code-appears">No QR code appears</h3>
+<p>A saved session is reused, so none is needed. To pair again, stop the bot and delete <code>./session</code>. Also check that <code>printQR</code> is <code>true</code>.</p>
+<h3 id="the-bot-stopped-reconnecting">The bot stopped reconnecting</h3>
+<p>It gives up after 12 attempts, or at once on 401, 403, 411, 440 or 500. Read the <code>disconnect</code> event. See <a href="concepts.html#reconnecting">Reconnecting</a>.</p>
+<h3 id="it-keeps-getting-code-440">It keeps getting code 440</h3>
+<p>Another process uses the same session. Run only one.</p>
+<h2 id="commands">Commands</h2>
+<h3 id="commands-are-ignored">Commands are ignored</h3>
+<ul>
+<li>Check the prefix.</li>
+<li>Messages older than 60 seconds are skipped. Check the server clock.</li>
+<li>Generated projects drop commands after 6 in 5 seconds.</li>
+<li>A cooldown without a message is silent.</li>
+<li>With <code>ignoreFromMe: true</code>, messages from the bot's own number are skipped.</li>
+</ul>
+<h3 id="owner-commands-say-owner-only">Owner commands say "owner-only"</h3>
+<p>Use the full JID in <code>owners</code>. Log <code>ctx.sender</code>, <code>ctx.senderPn</code> and <code>ctx.senderLid</code>, and add the one shown.</p>
+<h3 id="the-admin-command-fails-in-a-private-chat">The admin command fails in a private chat</h3>
+<p><code>admin: true</code> means group admin, so it is always denied outside groups.</p>
+<h3 id="ping-does-nothing-in-a-new-project">!ping does nothing in a new project</h3>
+<p>See the <a href="getting-started.html#option-a-generate-a-project">1.1.1 note</a>.</p>
+<h2 id="installing-and-sending">Installing and sending</h2>
+<h3 id="npm-install-fails-on-libsignal">npm install fails on libsignal</h3>
+<p>Install Git and make sure GitHub is reachable.</p>
+<h3 id="outbound-rate-limiter-queue-full">"Outbound rate limiter queue full"</h3>
+<p>More than 200 messages are waiting. Send less, or raise <code>rateLimit.maxQueueSize</code>.</p>
+<h3 id="buttons-or-tables-do-not-show">Buttons or tables do not show</h3>
+<p>The client does not support them. Offer a plain text fallback.</p>
+<h3 id="thumbnails-are-missing">Thumbnails are missing</h3>
+<p>Install <code>sharp</code> or <code>jimp</code>.</p>
+<h3 id="cannot-use-import-statement-outside-a-module">"Cannot use import statement outside a module"</h3>
+<p>Add <code>"type": "module"</code> to <code>package.json</code>.</p>
+<h2 id="account">Account</h2>
+<h3 id="can-my-account-be-banned">Can my account be banned?</h3>
+<p>Yes. This is an unofficial protocol and rate limiting does not remove the risk. Use a spare number, message only people who expect it, and do not send in bulk.</p></article><div class="pager"><a class="prev" href="api-utilities.html"><small>Previous</small>Utilities and exports</a><a class="next" href="security.html"><small>Next</small>Security and changelog</a></div><p class="edit">botify-wa 1.1.1 · MIT License</p></main><aside class="toc"><h4>On this page</h4><a class="l2" href="#connecting">Connecting</a><a class="l3" href="#no-qr-code-appears">No QR code appears</a><a class="l3" href="#the-bot-stopped-reconnecting">The bot stopped reconnecting</a><a class="l3" href="#it-keeps-getting-code-440">It keeps getting code 440</a><a class="l2" href="#commands">Commands</a><a class="l3" href="#commands-are-ignored">Commands are ignored</a><a class="l3" href="#owner-commands-say-owner-only">Owner commands say "owner-only"</a><a class="l3" href="#the-admin-command-fails-in-a-private-chat">The admin command fails in a private chat</a><a class="l3" href="#ping-does-nothing-in-a-new-project">!ping does nothing in a new project</a><a class="l2" href="#installing-and-sending">Installing and sending</a><a class="l3" href="#npm-install-fails-on-libsignal">npm install fails on libsignal</a><a class="l3" href="#outbound-rate-limiter-queue-full">"Outbound rate limiter queue full"</a><a class="l3" href="#buttons-or-tables-do-not-show">Buttons or tables do not show</a><a class="l3" href="#thumbnails-are-missing">Thumbnails are missing</a><a class="l3" href="#cannot-use-import-statement-outside-a-module">"Cannot use import statement outside a module"</a><a class="l2" href="#account">Account</a><a class="l3" href="#can-my-account-be-banned">Can my account be banned?</a></aside></div><dialog id="search"><input type="search" placeholder="Search the docs…" aria-label="Search the docs" autocomplete="off"><ul></ul></dialog>
+<script src="search-index.js"></script><script src="app.js"></script></body></html>

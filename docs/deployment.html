@@ -1,0 +1,68 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Deployment · botify-wa</title><meta name="description" content="Run the bot around the clock."><link rel="icon" href="assets/icon.svg">
+<script>try{var t=localStorage.getItem("theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="style.css"></head><body class="doc"><header><button class="icon menu" aria-label="Open navigation" aria-expanded="false">☰</button><a class="brand" href="index.html"><img class="l" src="assets/logo-light.svg" alt="botify-wa"><img class="d" src="assets/logo-dark.svg" alt="botify-wa"></a><span class="ver">v1.1.1</span><span class="sp"></span>
+<button class="search-btn" aria-label="Search"><span>Search</span><kbd>Ctrl K</kbd></button>
+<nav><a href="getting-started.html">Docs</a><a href="api-context.html">API</a><a href="https://github.com/hendprw/botify-wa">GitHub</a><a href="https://www.npmjs.com/package/botify-wa">npm</a></nav>
+<button class="icon theme" aria-label="Switch theme">◐</button></header><div class="layout"><aside class="side"><h4>Start</h4><a href="getting-started.html">Getting started</a><a href="concepts.html">How it works</a><h4>Guides</h4><a href="commands.html">Commands</a><a href="middleware.html">Middleware</a><a href="plugins.html">Plugins</a><a href="receiving.html">Receiving messages</a><a href="sending.html">Text and media</a><a href="interactive.html">Buttons, lists and polls</a><a href="rich.html">Rich content</a><a href="groups.html">Actions and groups</a><a href="events.html">Events and errors</a><a href="recipes.html">Recipes</a><a href="deployment.html" class=on aria-current=page>Deployment</a><h4>Reference</h4><a href="api-bot.html">Bot API</a><a href="api-context.html">Context API</a><a href="configuration.html">Configuration</a><a href="cli.html">Command line</a><a href="dashboard.html">Web dashboard</a><a href="api-utilities.html">Utilities and exports</a><h4>Help</h4><a href="faq.html">Troubleshooting</a><a href="security.html">Security and changelog</a></aside><main><p class="crumb">Guides</p><article><h1 id="deployment">Deployment</h1>
+<p>Run the bot around the clock.</p>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>These are starting points. Test them on your own server.</p>
+</div>
+<h2 id="before-you-deploy">Before you deploy</h2>
+<ul>
+<li>Pair once, then keep <code>session/</code> on persistent storage.</li>
+<li>Run <strong>one</strong> instance per session. A second one causes code 440.</li>
+<li>Turn the interactive prompt off: <code>cli: { interactive: false }</code>.</li>
+<li>Keep the dashboard off unless you need it; <code>npx botify-wa build</code> turns it on.</li>
+</ul>
+<h2 id="pm2">PM2</h2>
+<figure class="code"><figcaption><span>Terminal</span><button type="button">Copy</button></figcaption><pre><code>npm<span class="w"> </span>install<span class="w"> </span>-g<span class="w"> </span>pm2
+pm2<span class="w"> </span>start<span class="w"> </span>index.js<span class="w"> </span>--name<span class="w"> </span>my-bot
+pm2<span class="w"> </span>save
+pm2<span class="w"> </span>startup
+pm2<span class="w"> </span>logs<span class="w"> </span>my-bot<span class="w">      </span><span class="c1"># the QR code appears here on first run</span>
+</code></pre></figure>
+<h2 id="systemd">systemd</h2>
+<figure class="code"><figcaption><span>config.bt / INI</span><button type="button">Copy</button></figcaption><pre><code><span class="c1"># /etc/systemd/system/my-bot.service</span>
+<span class="k">[Unit]</span>
+<span class="na">Description</span><span class="o">=</span><span class="s">WhatsApp bot</span>
+<span class="na">After</span><span class="o">=</span><span class="s">network-online.target</span>
+
+<span class="k">[Service]</span>
+<span class="na">User</span><span class="o">=</span><span class="s">bot</span>
+<span class="na">WorkingDirectory</span><span class="o">=</span><span class="s">/srv/my-bot</span>
+<span class="na">ExecStart</span><span class="o">=</span><span class="s">/usr/bin/node index.js</span>
+<span class="na">Restart</span><span class="o">=</span><span class="s">on-failure</span>
+<span class="na">RestartSec</span><span class="o">=</span><span class="s">10</span>
+
+<span class="k">[Install]</span>
+<span class="na">WantedBy</span><span class="o">=</span><span class="s">multi-user.target</span>
+</code></pre></figure>
+<h2 id="docker">Docker</h2>
+<figure class="code"><figcaption><span>Dockerfile</span><button type="button">Copy</button></figcaption><pre><code><span class="k">FROM</span><span class="w"> </span><span class="s">node:22-slim</span>
+<span class="k">RUN</span><span class="w"> </span>apt-get<span class="w"> </span>update<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>apt-get<span class="w"> </span>install<span class="w"> </span>-y<span class="w"> </span>--no-install-recommends<span class="w"> </span>git<span class="w"> </span>ca-certificates
+<span class="k">WORKDIR</span><span class="w"> </span><span class="s">/app</span>
+<span class="k">COPY</span><span class="w"> </span>package*.json<span class="w"> </span>./
+<span class="k">RUN</span><span class="w"> </span>npm<span class="w"> </span>install<span class="w"> </span>--omit<span class="o">=</span>dev
+<span class="k">COPY</span><span class="w"> </span>.<span class="w"> </span>.
+<span class="k">CMD</span><span class="w"> </span><span class="p">[</span><span class="s2">"node"</span><span class="p">,</span><span class="w"> </span><span class="s2">"index.js"</span><span class="p">]</span>
+</code></pre></figure>
+<figure class="code"><figcaption><span>Terminal</span><button type="button">Copy</button></figcaption><pre><code>docker<span class="w"> </span>build<span class="w"> </span>-t<span class="w"> </span>my-bot<span class="w"> </span>.
+docker<span class="w"> </span>run<span class="w"> </span>-it<span class="w"> </span>-v<span class="w"> </span><span class="s2">"</span><span class="nv">$PWD</span><span class="s2">/session:/app/session"</span><span class="w"> </span>my-bot
+</code></pre></figure>
+<p>Add <code>session</code> and <code>node_modules</code> to <code>.dockerignore</code>, or the login is baked into the image.</p>
+<h2 id="exit-when-the-bot-gives-up">Exit when the bot gives up</h2>
+<p>The process can stay alive after the bot stops reconnecting. Exit so your supervisor notices:</p>
+<figure class="code"><figcaption><span>JavaScript</span><button type="button">Copy</button></figcaption><pre><code><span class="nx">bot</span><span class="p">.</span><span class="nx">on</span><span class="p">(</span><span class="s2">"disconnect"</span><span class="p">,</span><span class="w"> </span><span class="p">({</span><span class="w"> </span><span class="nx">willReconnect</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="nx">willReconnect</span><span class="p">)</span><span class="w"> </span><span class="nx">process</span><span class="p">.</span><span class="nx">exit</span><span class="p">(</span><span class="mf">1</span><span class="p">);</span>
+<span class="p">});</span>
+</code></pre></figure>
+<p>For codes 401 and 500 a restart will not help: delete <code>session/</code> and pair again.</p>
+<h2 id="view-a-remote-dashboard">View a remote dashboard</h2>
+<p>The dashboard only listens on loopback. From your computer use an SSH tunnel:</p>
+<figure class="code"><figcaption><span>Terminal</span><button type="button">Copy</button></figcaption><pre><code>ssh<span class="w"> </span>-L<span class="w"> </span><span class="m">3000</span>:127.0.0.1:3000<span class="w"> </span>user@your-server
+</code></pre></figure>
+<p>Then open <code>http://127.0.0.1:3000</code>.</p></article><div class="pager"><a class="prev" href="recipes.html"><small>Previous</small>Recipes</a><a class="next" href="api-bot.html"><small>Next</small>Bot API</a></div><p class="edit">botify-wa 1.1.1 · MIT License</p></main><aside class="toc"><h4>On this page</h4><a class="l2" href="#before-you-deploy">Before you deploy</a><a class="l2" href="#pm2">PM2</a><a class="l2" href="#systemd">systemd</a><a class="l2" href="#docker">Docker</a><a class="l2" href="#exit-when-the-bot-gives-up">Exit when the bot gives up</a><a class="l2" href="#view-a-remote-dashboard">View a remote dashboard</a></aside></div><dialog id="search"><input type="search" placeholder="Search the docs…" aria-label="Search the docs" autocomplete="off"><ul></ul></dialog>
+<script src="search-index.js"></script><script src="app.js"></script></body></html>

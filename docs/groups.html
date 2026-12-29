@@ -1,0 +1,95 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Actions and groups · botify-wa</title><meta name="description" content="React, edit, pin, forward, and work with group admins."><link rel="icon" href="assets/icon.svg">
+<script>try{var t=localStorage.getItem("theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="style.css"></head><body class="doc"><header><button class="icon menu" aria-label="Open navigation" aria-expanded="false">☰</button><a class="brand" href="index.html"><img class="l" src="assets/logo-light.svg" alt="botify-wa"><img class="d" src="assets/logo-dark.svg" alt="botify-wa"></a><span class="ver">v1.1.1</span><span class="sp"></span>
+<button class="search-btn" aria-label="Search"><span>Search</span><kbd>Ctrl K</kbd></button>
+<nav><a href="getting-started.html">Docs</a><a href="api-context.html">API</a><a href="https://github.com/hendprw/botify-wa">GitHub</a><a href="https://www.npmjs.com/package/botify-wa">npm</a></nav>
+<button class="icon theme" aria-label="Switch theme">◐</button></header><div class="layout"><aside class="side"><h4>Start</h4><a href="getting-started.html">Getting started</a><a href="concepts.html">How it works</a><h4>Guides</h4><a href="commands.html">Commands</a><a href="middleware.html">Middleware</a><a href="plugins.html">Plugins</a><a href="receiving.html">Receiving messages</a><a href="sending.html">Text and media</a><a href="interactive.html">Buttons, lists and polls</a><a href="rich.html">Rich content</a><a href="groups.html" class=on aria-current=page>Actions and groups</a><a href="events.html">Events and errors</a><a href="recipes.html">Recipes</a><a href="deployment.html">Deployment</a><h4>Reference</h4><a href="api-bot.html">Bot API</a><a href="api-context.html">Context API</a><a href="configuration.html">Configuration</a><a href="cli.html">Command line</a><a href="dashboard.html">Web dashboard</a><a href="api-utilities.html">Utilities and exports</a><h4>Help</h4><a href="faq.html">Troubleshooting</a><a href="security.html">Security and changelog</a></aside><main><p class="crumb">Guides</p><article><h1 id="actions-and-groups">Actions and groups</h1>
+<p>React, edit, pin, forward, and work with group admins.</p>
+<h2 id="message-actions">Message actions</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Method</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ctx.react("👍")</code></td>
+<td>React to the incoming message</td>
+</tr>
+<tr>
+<td><code>ctx.removeReaction()</code></td>
+<td>Remove the reaction</td>
+</tr>
+<tr>
+<td><code>ctx.reply()</code> then <code>ctx.editMessage(sent, content)</code></td>
+<td>Edit your own message</td>
+</tr>
+<tr>
+<td><code>ctx.deleteMessage(sent)</code></td>
+<td>Delete for everyone</td>
+</tr>
+<tr>
+<td><code>ctx.delete()</code></td>
+<td>Delete the incoming message (bot must be group admin)</td>
+</tr>
+<tr>
+<td><code>ctx.edit(text)</code></td>
+<td>Edit the incoming message; only works if it is your own</td>
+</tr>
+<tr>
+<td><code>ctx.pin(seconds)</code> / <code>ctx.unpin()</code></td>
+<td>Pin or unpin, default 24 hours</td>
+</tr>
+<tr>
+<td><code>ctx.star(true)</code></td>
+<td>Star or unstar</td>
+</tr>
+<tr>
+<td><code>ctx.forward(jid)</code></td>
+<td>Forward to another chat</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="group-helpers">Group helpers</h2>
+<figure class="code"><figcaption><span>JavaScript</span><button type="button">Copy</button></figcaption><pre><code><span class="nx">ctx</span><span class="p">.</span><span class="nx">isGroup</span><span class="p">;</span><span class="w">                  </span><span class="c1">// boolean</span>
+<span class="k">await</span><span class="w"> </span><span class="nx">ctx</span><span class="p">.</span><span class="nx">getGroupName</span><span class="p">();</span><span class="w">     </span><span class="c1">// string or null</span>
+<span class="k">await</span><span class="w"> </span><span class="nx">ctx</span><span class="p">.</span><span class="nx">isGroupAdmin</span><span class="p">();</span><span class="w">     </span><span class="c1">// is the sender admin?</span>
+<span class="k">await</span><span class="w"> </span><span class="nx">ctx</span><span class="p">.</span><span class="nx">isBotAdmin</span><span class="p">();</span><span class="w">       </span><span class="c1">// is the bot admin?</span>
+<span class="k">await</span><span class="w"> </span><span class="nx">ctx</span><span class="p">.</span><span class="nx">groupAdmins</span><span class="p">();</span><span class="w">      </span><span class="c1">// JIDs</span>
+<span class="k">await</span><span class="w"> </span><span class="nx">ctx</span><span class="p">.</span><span class="nx">describeChat</span><span class="p">();</span><span class="w">     </span><span class="c1">// 'group "Name"', "private chat", …</span>
+</code></pre></figure>
+<p>Outside a group, or if metadata cannot be fetched, they return <code>false</code>, <code>null</code> or <code>[]</code>.</p>
+<h2 id="moderation">Moderation</h2>
+<p>botify-wa has no member-management wrappers. Use the underlying socket:</p>
+<figure class="code"><figcaption><span>JavaScript</span><button type="button">Copy</button></figcaption><pre><code><span class="nx">bot</span><span class="p">.</span><span class="nx">command</span><span class="p">(</span><span class="s2">"kick"</span><span class="p">,</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="p">(</span><span class="nx">ctx</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="p">(</span><span class="k">await</span><span class="w"> </span><span class="nx">ctx</span><span class="p">.</span><span class="nx">isBotAdmin</span><span class="p">()))</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="nx">ctx</span><span class="p">.</span><span class="nx">reply</span><span class="p">(</span><span class="s2">"Make me an admin first."</span><span class="p">);</span>
+
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">target</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">ctx</span><span class="p">.</span><span class="nx">mentions</span><span class="p">[</span><span class="mf">0</span><span class="p">]</span><span class="w"> </span><span class="o">??</span><span class="w"> </span><span class="nx">ctx</span><span class="p">.</span><span class="nx">quoted</span><span class="o">?</span><span class="p">.</span><span class="nx">sender</span><span class="p">;</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="nx">target</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="nx">ctx</span><span class="p">.</span><span class="nx">reply</span><span class="p">(</span><span class="s2">"Mention or reply to the member."</span><span class="p">);</span>
+
+<span class="w">  </span><span class="k">await</span><span class="w"> </span><span class="nx">ctx</span><span class="p">.</span><span class="nx">sock</span><span class="p">.</span><span class="nx">groupParticipantsUpdate</span><span class="p">(</span><span class="nx">ctx</span><span class="p">.</span><span class="kr">from</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="nx">target</span><span class="p">],</span><span class="w"> </span><span class="s2">"remove"</span><span class="p">);</span>
+<span class="w">  </span><span class="k">await</span><span class="w"> </span><span class="nx">ctx</span><span class="p">.</span><span class="nx">reply</span><span class="p">(</span><span class="s2">"Removed."</span><span class="p">);</span>
+<span class="p">},</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">admin</span><span class="o">:</span><span class="w"> </span><span class="kc">true</span><span class="w"> </span><span class="p">});</span>
+</code></pre></figure>
+<p>The same call accepts <code>"add"</code>, <code>"promote"</code> and <code>"demote"</code>.</p>
+<div class="admonition note">
+<p class="admonition-title">The generated admin plugin only pretends</p>
+<p><code>!admin ban</code> and <code>!admin kick</code> in a new project reply with an example message and remove nobody.</p>
+</div>
+<h2 id="welcome-new-members">Welcome new members</h2>
+<figure class="code"><figcaption><span>JavaScript</span><button type="button">Copy</button></figcaption><pre><code><span class="nx">bot</span><span class="p">.</span><span class="nx">on</span><span class="p">(</span><span class="s2">"ready"</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="nx">sock</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">sock</span><span class="p">.</span><span class="nx">ev</span><span class="p">.</span><span class="nx">on</span><span class="p">(</span><span class="s2">"group-participants.update"</span><span class="p">,</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="p">({</span><span class="w"> </span><span class="nx">id</span><span class="p">,</span><span class="w"> </span><span class="nx">participants</span><span class="p">,</span><span class="w"> </span><span class="nx">action</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">action</span><span class="w"> </span><span class="o">!==</span><span class="w"> </span><span class="s2">"add"</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="p">;</span>
+<span class="w">    </span><span class="kd">const</span><span class="w"> </span><span class="nx">jids</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">participants</span><span class="p">.</span><span class="nx">map</span><span class="p">((</span><span class="nx">p</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">(</span><span class="ow">typeof</span><span class="w"> </span><span class="nx">p</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="s2">"string"</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="nx">p</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="nx">p</span><span class="p">.</span><span class="nx">id</span><span class="p">));</span>
+<span class="w">    </span><span class="k">await</span><span class="w"> </span><span class="nx">sock</span><span class="p">.</span><span class="nx">sendMessage</span><span class="p">(</span><span class="nx">id</span><span class="p">,</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nx">text</span><span class="o">:</span><span class="w"> </span><span class="s2">"Welcome "</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nx">jids</span><span class="p">.</span><span class="nx">map</span><span class="p">((</span><span class="nx">j</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="s2">"@"</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nx">j</span><span class="p">.</span><span class="nx">split</span><span class="p">(</span><span class="s2">"@"</span><span class="p">)[</span><span class="mf">0</span><span class="p">]).</span><span class="nx">join</span><span class="p">(</span><span class="s2">" "</span><span class="p">),</span>
+<span class="w">      </span><span class="nx">mentions</span><span class="o">:</span><span class="w"> </span><span class="nx">jids</span><span class="p">,</span>
+<span class="w">    </span><span class="p">});</span>
+<span class="w">  </span><span class="p">});</span>
+<span class="p">});</span>
+</code></pre></figure>
+<p><code>ready</code> fires with a <strong>new socket</strong> after every reconnect, so attaching the listener there keeps it working without duplicates.</p></article><div class="pager"><a class="prev" href="rich.html"><small>Previous</small>Rich content</a><a class="next" href="events.html"><small>Next</small>Events and errors</a></div><p class="edit">botify-wa 1.1.1 · MIT License</p></main><aside class="toc"><h4>On this page</h4><a class="l2" href="#message-actions">Message actions</a><a class="l2" href="#group-helpers">Group helpers</a><a class="l2" href="#moderation">Moderation</a><a class="l2" href="#welcome-new-members">Welcome new members</a></aside></div><dialog id="search"><input type="search" placeholder="Search the docs…" aria-label="Search the docs" autocomplete="off"><ul></ul></dialog>
+<script src="search-index.js"></script><script src="app.js"></script></body></html>

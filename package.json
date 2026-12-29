@@ -1,9 +1,38 @@
 {
   "name": "botify-wa",
   "version": "1.1.1",
-  "description": "High-performance, anti-ban hardened WhatsApp multi-device bot framework with bounded per-chat concurrency, interactive CLI, and real-time Web Dashboard.",
-  "main": "src/index.js",
+  "description": "High-performance WhatsApp multi-device bot framework with bounded per-chat concurrency, interactive CLI, and real-time web dashboard.",
+  "keywords": [
+    "whatsapp",
+    "whatsapp-bot",
+    "whatsapp-web",
+    "multi-device",
+    "baileys",
+    "bot",
+    "bot-framework",
+    "framework",
+    "cli",
+    "dashboard"
+  ],
+  "homepage": "https://github.com/hendprw/botify-wa#readme",
+  "bugs": {
+    "url": "https://github.com/hendprw/botify-wa/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hendprw/botify-wa.git"
+  },
+  "license": "MIT",
+  "author": {
+    "name": "Hendrik Purwanto",
+    "url": "https://github.com/hendprw"
+  },
   "type": "module",
+  "main": "./src/index.js",
+  "exports": {
+    ".": "./src/index.js",
+    "./package.json": "./package.json"
+  },
   "bin": {
     "botify-wa": "bin/botify.js"
   },
@@ -11,32 +40,33 @@
     "bin/",
     "src/",
     "vendor/core/",
+    "README.md",
+    "LICENSE",
+    "CHANGELOG.md",
     "THIRD_PARTY_NOTICES.md"
   ],
   "engines": {
-    "node": ">=20.0.0"
+    "node": ">=22.0.0",
+    "npm": ">=10.0.0"
   },
   "scripts": {
     "start": "node examples/simple-bot.js",
     "dev": "node --watch examples/simple-bot.js",
     "dashboard": "node examples/dashboard-bot.js",
-    "test": "node test/test-all.js && node test/test-plugin-format.js && node test/test-ui-dashboard.js && node test/test-hardening.js",
-    "bench": "node test/benchmark.js"
+    "test": "npm run test:core && npm run test:plugins && npm run test:ui && npm run test:hardening",
+    "test:core": "node test/test-all.js",
+    "test:plugins": "node test/test-plugin-format.js",
+    "test:ui": "node test/test-ui-dashboard.js",
+    "test:hardening": "node test/test-hardening.js",
+    "bench": "node test/benchmark.js",
+    "prepublishOnly": "npm test",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "check": "npm run lint && npm run format:check && npm test",
+    "pack:check": "npm pack --dry-run"
   },
-  "keywords": [
-    "whatsapp",
-    "whatsapp-bot",
-    "botify",
-    "framework",
-    "bot-framework",
-    "multi-device",
-    "cli",
-    "dashboard",
-    "anti-ban",
-    "baileys"
-  ],
-  "author": "",
-  "license": "MIT",
   "dependencies": {
     "@cacheable/node-cache": "^1.4.0",
     "@hapi/boom": "^9.1.3",
@@ -48,7 +78,7 @@
     "lru-cache": "^11.1.0",
     "music-metadata": "^11.7.0",
     "p-queue": "^9.0.0",
-    "pino": "^9.6",
+    "pino": "^9.6.0",
     "protobufjs": "^7.2.4",
     "qrcode-terminal": "^0.12.0",
     "whatsapp-rust-bridge": "0.5.2",
@@ -73,5 +103,21 @@
     "sharp": {
       "optional": true
     }
+  },
+  "maintainers": [
+    {
+      "name": "Hendrik Purwanto",
+      "url": "https://github.com/hendprw"
+    }
+  ],
+  "devDependencies": {
+    "@eslint/js": "^9.0.0",
+    "eslint": "^9.0.0",
+    "globals": "^15.0.0",
+    "prettier": "^3.0.0"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
   }
 }

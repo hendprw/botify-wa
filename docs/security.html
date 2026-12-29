@@ -1,0 +1,72 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Security and changelog · botify-wa</title><meta name="description" content="Security and changelog"><link rel="icon" href="assets/icon.svg">
+<script>try{var t=localStorage.getItem("theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="style.css"></head><body class="doc"><header><button class="icon menu" aria-label="Open navigation" aria-expanded="false">☰</button><a class="brand" href="index.html"><img class="l" src="assets/logo-light.svg" alt="botify-wa"><img class="d" src="assets/logo-dark.svg" alt="botify-wa"></a><span class="ver">v1.1.1</span><span class="sp"></span>
+<button class="search-btn" aria-label="Search"><span>Search</span><kbd>Ctrl K</kbd></button>
+<nav><a href="getting-started.html">Docs</a><a href="api-context.html">API</a><a href="https://github.com/hendprw/botify-wa">GitHub</a><a href="https://www.npmjs.com/package/botify-wa">npm</a></nav>
+<button class="icon theme" aria-label="Switch theme">◐</button></header><div class="layout"><aside class="side"><h4>Start</h4><a href="getting-started.html">Getting started</a><a href="concepts.html">How it works</a><h4>Guides</h4><a href="commands.html">Commands</a><a href="middleware.html">Middleware</a><a href="plugins.html">Plugins</a><a href="receiving.html">Receiving messages</a><a href="sending.html">Text and media</a><a href="interactive.html">Buttons, lists and polls</a><a href="rich.html">Rich content</a><a href="groups.html">Actions and groups</a><a href="events.html">Events and errors</a><a href="recipes.html">Recipes</a><a href="deployment.html">Deployment</a><h4>Reference</h4><a href="api-bot.html">Bot API</a><a href="api-context.html">Context API</a><a href="configuration.html">Configuration</a><a href="cli.html">Command line</a><a href="dashboard.html">Web dashboard</a><a href="api-utilities.html">Utilities and exports</a><h4>Help</h4><a href="faq.html">Troubleshooting</a><a href="security.html" class=on aria-current=page>Security and changelog</a></aside><main><p class="crumb">Help</p><article><h1 id="security-and-changelog">Security and changelog</h1>
+<h2 id="security-notice">Security notice</h2>
+<ul>
+<li>Versions 1.0.0 and earlier made the connected account follow a channel without asking. The behavior came from upstream code and has been removed.</li>
+<li>Versions 1.1.0 and earlier shipped a dashboard that accepted requests from other websites.</li>
+</ul>
+<p>Use <strong>1.1.1 or later</strong>. If you ran 1.0.0 or earlier, check your followed channels and unfollow <code>120363400911374213@newsletter</code> if you do not recognize it.</p>
+<h2 id="hardening-checklist">Hardening checklist</h2>
+<ul>
+<li>Keep <code>session/</code> private and out of Git and container images.</li>
+<li>Validate user input before using it as a path, URL or shell argument.</li>
+<li>Put <code>owner: true</code> on anything that changes the server.</li>
+<li>Never add an <code>eval</code> or shell command for chat users.</li>
+<li>Keep the dashboard local.</li>
+<li>Avoid logging more personal data than you need.</li>
+</ul>
+<h2 id="known-issues-in-111">Known issues in 1.1.1</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Issue</th>
+<th>Workaround</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Generated <code>ping.js</code> registers <code>info</code>, so there is no <code>!ping</code></td>
+<td><a href="getting-started.html#option-a-generate-a-project">Replace the file</a></td>
+</tr>
+<tr>
+<td><code>{remaining}</code> is not replaced in cooldown messages</td>
+<td>Use a function in code</td>
+</tr>
+<tr>
+<td>Generated <code>onError</code> reads <code>ctx.command</code> without <code>?.</code></td>
+<td>Use <code>ctx?.command</code></td>
+</tr>
+<tr>
+<td><code>[plugins] dir</code> in <code>config.bt</code> has no effect</td>
+<td>Change the path in <code>index.js</code></td>
+</tr>
+<tr>
+<td><code>botify-wa start</code> ignores the configured dashboard port</td>
+<td>Pass <code>--port</code></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="changelog">Changelog</h2>
+<h3 id="111">1.1.1</h3>
+<ul>
+<li>The dashboard rejects cross-origin requests and foreign host names, and only listens on loopback addresses.</li>
+<li>Dashboard thumbnails must be <code>http</code> or <code>https</code> URLs.</li>
+<li><code>libsignal</code> is pinned to a specific commit.</li>
+<li>Leftover auto-follow code and types were removed.</li>
+</ul>
+<h3 id="110">1.1.0</h3>
+<ul>
+<li>The automatic channel follow no longer runs. The dashboard in this version is not protected against cross-site requests.</li>
+</ul>
+<h3 id="100-and-earlier">1.0.0 and earlier</h3>
+<ul>
+<li>Do not use.</li>
+</ul>
+<h2 id="license">License</h2>
+<p>MIT. See <a href="https://github.com/hendprw/botify-wa/blob/main/LICENSE">LICENSE</a>. <code>vendor/core/</code> comes from Baileys; see <a href="https://github.com/hendprw/botify-wa/blob/main/THIRD_PARTY_NOTICES.md">THIRD_PARTY_NOTICES.md</a>.</p></article><div class="pager"><a class="prev" href="faq.html"><small>Previous</small>Troubleshooting</a></div><p class="edit">botify-wa 1.1.1 · MIT License</p></main><aside class="toc"><h4>On this page</h4><a class="l2" href="#security-notice">Security notice</a><a class="l2" href="#hardening-checklist">Hardening checklist</a><a class="l2" href="#known-issues-in-111">Known issues in 1.1.1</a><a class="l2" href="#changelog">Changelog</a><a class="l3" href="#111">1.1.1</a><a class="l3" href="#110">1.1.0</a><a class="l3" href="#100-and-earlier">1.0.0 and earlier</a><a class="l2" href="#license">License</a></aside></div><dialog id="search"><input type="search" placeholder="Search the docs…" aria-label="Search the docs" autocomplete="off"><ul></ul></dialog>
+<script src="search-index.js"></script><script src="app.js"></script></body></html>

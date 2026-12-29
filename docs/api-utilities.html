@@ -1,0 +1,84 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Utilities and exports · botify-wa</title><meta name="description" content="Lower-level pieces for advanced use."><link rel="icon" href="assets/icon.svg">
+<script>try{var t=localStorage.getItem("theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="style.css"></head><body class="doc"><header><button class="icon menu" aria-label="Open navigation" aria-expanded="false">☰</button><a class="brand" href="index.html"><img class="l" src="assets/logo-light.svg" alt="botify-wa"><img class="d" src="assets/logo-dark.svg" alt="botify-wa"></a><span class="ver">v1.1.1</span><span class="sp"></span>
+<button class="search-btn" aria-label="Search"><span>Search</span><kbd>Ctrl K</kbd></button>
+<nav><a href="getting-started.html">Docs</a><a href="api-context.html">API</a><a href="https://github.com/hendprw/botify-wa">GitHub</a><a href="https://www.npmjs.com/package/botify-wa">npm</a></nav>
+<button class="icon theme" aria-label="Switch theme">◐</button></header><div class="layout"><aside class="side"><h4>Start</h4><a href="getting-started.html">Getting started</a><a href="concepts.html">How it works</a><h4>Guides</h4><a href="commands.html">Commands</a><a href="middleware.html">Middleware</a><a href="plugins.html">Plugins</a><a href="receiving.html">Receiving messages</a><a href="sending.html">Text and media</a><a href="interactive.html">Buttons, lists and polls</a><a href="rich.html">Rich content</a><a href="groups.html">Actions and groups</a><a href="events.html">Events and errors</a><a href="recipes.html">Recipes</a><a href="deployment.html">Deployment</a><h4>Reference</h4><a href="api-bot.html">Bot API</a><a href="api-context.html">Context API</a><a href="configuration.html">Configuration</a><a href="cli.html">Command line</a><a href="dashboard.html">Web dashboard</a><a href="api-utilities.html" class=on aria-current=page>Utilities and exports</a><h4>Help</h4><a href="faq.html">Troubleshooting</a><a href="security.html">Security and changelog</a></aside><main><p class="crumb">Reference</p><article><h1 id="utilities-and-exports">Utilities and exports</h1>
+<p>Lower-level pieces for advanced use.</p>
+<h2 id="import-list">Import list</h2>
+<figure class="code"><figcaption><span>JavaScript</span><button type="button">Copy</button></figcaption><pre><code><span class="k">import</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">Bot</span><span class="p">,</span><span class="w"> </span><span class="nx">Context</span><span class="p">,</span><span class="w"> </span><span class="nx">Quoted</span><span class="p">,</span><span class="w"> </span><span class="nx">PluginManager</span><span class="p">,</span><span class="w"> </span><span class="nx">loadPlugins</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">loadConfig</span><span class="p">,</span><span class="w"> </span><span class="nx">parseConfig</span><span class="p">,</span><span class="w"> </span><span class="nx">middlewares</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">downloadMedia</span><span class="p">,</span><span class="w"> </span><span class="nx">saveMedia</span><span class="p">,</span><span class="w"> </span><span class="nx">resolveMediaSource</span><span class="p">,</span><span class="w"> </span><span class="nx">resolveThumbnail</span><span class="p">,</span><span class="w"> </span><span class="nx">resolveHighQualityThumbnail</span><span class="p">,</span><span class="w"> </span><span class="nx">toVcard</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">detectMessageType</span><span class="p">,</span><span class="w"> </span><span class="nx">isMediaType</span><span class="p">,</span><span class="w"> </span><span class="nx">extractPlainText</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">engine</span><span class="p">,</span><span class="w"> </span><span class="nx">FastLRUCache</span><span class="p">,</span><span class="w"> </span><span class="nx">PartitionQueue</span><span class="p">,</span><span class="w"> </span><span class="nx">OutboundRateLimiter</span><span class="p">,</span><span class="w"> </span><span class="nx">WorkerPool</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">ui</span><span class="p">,</span><span class="w"> </span><span class="nx">BotifyCLI</span><span class="p">,</span><span class="w"> </span><span class="nx">WebDashboard</span><span class="p">,</span><span class="w"> </span><span class="nx">qrToSvg</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">DisconnectReason</span><span class="p">,</span><span class="w"> </span><span class="nx">useMultiFileAuthState</span><span class="p">,</span><span class="w"> </span><span class="nx">Dugong</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">makeStickerPack</span><span class="p">,</span><span class="w"> </span><span class="nx">RichSubMessageType</span><span class="p">,</span><span class="w"> </span><span class="nx">CodeHighlightType</span><span class="p">,</span>
+<span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"botify-wa"</span><span class="p">;</span>
+</code></pre></figure>
+<h2 id="helpers">Helpers</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>downloadMedia(sock, raw, { asStream })</code></td>
+<td>Download from a raw message</td>
+</tr>
+<tr>
+<td><code>saveMedia(sock, raw, path)</code></td>
+<td>Download to disk</td>
+</tr>
+<tr>
+<td><code>resolveMediaSource(source)</code></td>
+<td>Turn a path or URL into <code>{ url }</code></td>
+</tr>
+<tr>
+<td><code>resolveThumbnail(source, width = 192)</code></td>
+<td>Small JPEG buffer</td>
+</tr>
+<tr>
+<td><code>toVcard({ name, number, organization })</code></td>
+<td>vCard string</td>
+</tr>
+<tr>
+<td><code>detectMessageType(message)</code></td>
+<td><code>{ type, key, content, normalized }</code></td>
+</tr>
+<tr>
+<td><code>parseConfig(text)</code> / <code>loadConfig(dir)</code></td>
+<td>Parse <code>config.bt</code></td>
+</tr>
+<tr>
+<td><code>qrToSvg(qr)</code></td>
+<td>QR code as SVG</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="fastlrucache">FastLRUCache</h2>
+<figure class="code"><figcaption><span>JavaScript</span><button type="button">Copy</button></figcaption><pre><code><span class="kd">const</span><span class="w"> </span><span class="nx">cache</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nx">FastLRUCache</span><span class="p">({</span><span class="w"> </span><span class="nx">maxSize</span><span class="o">:</span><span class="w"> </span><span class="mf">500</span><span class="p">,</span><span class="w"> </span><span class="nx">defaultTtlMs</span><span class="o">:</span><span class="w"> </span><span class="mf">60</span><span class="nx">_000</span><span class="w"> </span><span class="p">});</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">user</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">cache</span><span class="p">.</span><span class="nx">getOrFetch</span><span class="p">(</span><span class="nx">id</span><span class="p">,</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">db</span><span class="p">.</span><span class="nx">findUser</span><span class="p">(</span><span class="nx">id</span><span class="p">));</span>
+</code></pre></figure>
+<p><code>getOrFetch</code> shares one in-flight request between concurrent callers. Also: <code>get</code>, <code>set</code>, <code>has</code>, <code>delete</code>, <code>clear</code>, <code>size</code>.</p>
+<h2 id="partitionqueue">PartitionQueue</h2>
+<figure class="code"><figcaption><span>JavaScript</span><button type="button">Copy</button></figcaption><pre><code><span class="kd">const</span><span class="w"> </span><span class="nx">queue</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nx">PartitionQueue</span><span class="p">({</span><span class="w"> </span><span class="nx">maxConcurrency</span><span class="o">:</span><span class="w"> </span><span class="mf">4</span><span class="p">,</span><span class="w"> </span><span class="nx">maxQueuePerPartition</span><span class="o">:</span><span class="w"> </span><span class="mf">25</span><span class="p">,</span><span class="w"> </span><span class="nx">taskTimeoutMs</span><span class="o">:</span><span class="w"> </span><span class="mf">30</span><span class="nx">_000</span><span class="w"> </span><span class="p">});</span>
+<span class="k">await</span><span class="w"> </span><span class="nx">queue</span><span class="p">.</span><span class="nx">enqueue</span><span class="p">(</span><span class="nx">userId</span><span class="p">,</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">doWork</span><span class="p">());</span>
+</code></pre></figure>
+<p>Tasks with the same key run in order. A full queue rejects with code <code>QUEUE_OVERLOAD</code>.</p>
+<h2 id="outboundratelimiter">OutboundRateLimiter</h2>
+<figure class="code"><figcaption><span>JavaScript</span><button type="button">Copy</button></figcaption><pre><code><span class="kd">const</span><span class="w"> </span><span class="nx">limiter</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nx">OutboundRateLimiter</span><span class="p">({</span><span class="w"> </span><span class="nx">globalPerMinute</span><span class="o">:</span><span class="w"> </span><span class="mf">20</span><span class="p">,</span><span class="w"> </span><span class="nx">burst</span><span class="o">:</span><span class="w"> </span><span class="mf">3</span><span class="w"> </span><span class="p">});</span>
+<span class="k">await</span><span class="w"> </span><span class="nx">limiter</span><span class="p">.</span><span class="nx">schedule</span><span class="p">(</span><span class="nx">jid</span><span class="p">,</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">sendSomething</span><span class="p">());</span>
+<span class="nx">limiter</span><span class="p">.</span><span class="nx">dispose</span><span class="p">();</span>
+</code></pre></figure>
+<p>You can use it to pace the methods that bypass the built-in limiter:</p>
+<figure class="code"><figcaption><span>JavaScript</span><button type="button">Copy</button></figcaption><pre><code><span class="k">await</span><span class="w"> </span><span class="nx">limiter</span><span class="p">.</span><span class="nx">schedule</span><span class="p">(</span><span class="nx">ctx</span><span class="p">.</span><span class="kr">from</span><span class="p">,</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">ctx</span><span class="p">.</span><span class="nx">sendTable</span><span class="p">(</span><span class="s2">"T"</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="s2">"a"</span><span class="p">],</span><span class="w"> </span><span class="p">[[</span><span class="s2">"1"</span><span class="p">]]));</span>
+</code></pre></figure>
+<h2 id="rich-message-builders">Rich message builders</h2>
+<p>For use outside a <code>Context</code>, for example in a scheduled job: <code>generateTableContent</code>, <code>generateTableContentV2</code>, <code>toTableMetadataV2</code>, <code>generateListContent</code>, <code>generateCodeBlockContent</code>, <code>generateCodeBlockContentV2</code>, <code>tokenizeCode</code>, <code>tokenizeCodeV2</code>, <code>generateLinkContent</code>, <code>generateLinkContentV2</code>, <code>generateRichMessageContent</code>, <code>generateUnifiedResponseContent</code>, <code>captureUnifiedResponse</code>.</p></article><div class="pager"><a class="prev" href="dashboard.html"><small>Previous</small>Web dashboard</a><a class="next" href="faq.html"><small>Next</small>Troubleshooting</a></div><p class="edit">botify-wa 1.1.1 · MIT License</p></main><aside class="toc"><h4>On this page</h4><a class="l2" href="#import-list">Import list</a><a class="l2" href="#helpers">Helpers</a><a class="l2" href="#fastlrucache">FastLRUCache</a><a class="l2" href="#partitionqueue">PartitionQueue</a><a class="l2" href="#outboundratelimiter">OutboundRateLimiter</a><a class="l2" href="#rich-message-builders">Rich message builders</a></aside></div><dialog id="search"><input type="search" placeholder="Search the docs…" aria-label="Search the docs" autocomplete="off"><ul></ul></dialog>
+<script src="search-index.js"></script><script src="app.js"></script></body></html>

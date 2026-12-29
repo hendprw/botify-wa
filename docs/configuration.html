@@ -1,0 +1,227 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Configuration · botify-wa</title><meta name="description" content="Set options in code or in config.bt. Code wins."><link rel="icon" href="assets/icon.svg">
+<script>try{var t=localStorage.getItem("theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="style.css"></head><body class="doc"><header><button class="icon menu" aria-label="Open navigation" aria-expanded="false">☰</button><a class="brand" href="index.html"><img class="l" src="assets/logo-light.svg" alt="botify-wa"><img class="d" src="assets/logo-dark.svg" alt="botify-wa"></a><span class="ver">v1.1.1</span><span class="sp"></span>
+<button class="search-btn" aria-label="Search"><span>Search</span><kbd>Ctrl K</kbd></button>
+<nav><a href="getting-started.html">Docs</a><a href="api-context.html">API</a><a href="https://github.com/hendprw/botify-wa">GitHub</a><a href="https://www.npmjs.com/package/botify-wa">npm</a></nav>
+<button class="icon theme" aria-label="Switch theme">◐</button></header><div class="layout"><aside class="side"><h4>Start</h4><a href="getting-started.html">Getting started</a><a href="concepts.html">How it works</a><h4>Guides</h4><a href="commands.html">Commands</a><a href="middleware.html">Middleware</a><a href="plugins.html">Plugins</a><a href="receiving.html">Receiving messages</a><a href="sending.html">Text and media</a><a href="interactive.html">Buttons, lists and polls</a><a href="rich.html">Rich content</a><a href="groups.html">Actions and groups</a><a href="events.html">Events and errors</a><a href="recipes.html">Recipes</a><a href="deployment.html">Deployment</a><h4>Reference</h4><a href="api-bot.html">Bot API</a><a href="api-context.html">Context API</a><a href="configuration.html" class=on aria-current=page>Configuration</a><a href="cli.html">Command line</a><a href="dashboard.html">Web dashboard</a><a href="api-utilities.html">Utilities and exports</a><h4>Help</h4><a href="faq.html">Troubleshooting</a><a href="security.html">Security and changelog</a></aside><main><p class="crumb">Reference</p><article><h1 id="configuration">Configuration</h1>
+<p>Set options in code or in <code>config.bt</code>. Code wins.</p>
+<h2 id="all-options">All options</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th><code>new Bot()</code></th>
+<th><code>config.bt</code></th>
+<th>Default</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>prefix</code></td>
+<td><code>[bot] prefix</code></td>
+<td><code>"!"</code></td>
+</tr>
+<tr>
+<td><code>sessionPath</code></td>
+<td><code>[bot] session_path</code></td>
+<td><code>"./session"</code></td>
+</tr>
+<tr>
+<td><code>logLevel</code></td>
+<td><code>[bot] log_level</code></td>
+<td><code>"error"</code></td>
+</tr>
+<tr>
+<td><code>printQR</code></td>
+<td><code>[bot] print_qr</code></td>
+<td><code>true</code></td>
+</tr>
+<tr>
+<td><code>owners</code></td>
+<td><code>[bot] owners</code></td>
+<td><code>[]</code></td>
+</tr>
+<tr>
+<td><code>concurrency</code></td>
+<td><code>[bot] concurrency</code></td>
+<td><code>16</code></td>
+</tr>
+<tr>
+<td><code>ignoreOldMessages</code></td>
+<td><code>[bot] ignore_old_messages</code></td>
+<td><code>true</code></td>
+</tr>
+<tr>
+<td><code>maxMessageAgeSec</code></td>
+<td><code>[bot] max_message_age_sec</code></td>
+<td><code>60</code></td>
+</tr>
+<tr>
+<td><code>ignoreFromMe</code></td>
+<td><code>[bot] ignore_from_me</code></td>
+<td><code>false</code></td>
+</tr>
+<tr>
+<td><code>reconnectBaseDelay</code></td>
+<td><code>[reconnect] base_delay</code></td>
+<td><code>1000</code></td>
+</tr>
+<tr>
+<td><code>reconnectMaxDelay</code></td>
+<td><code>[reconnect] max_delay</code></td>
+<td><code>30000</code></td>
+</tr>
+<tr>
+<td><code>maxReconnectAttempts</code></td>
+<td><code>[reconnect] max_attempts</code></td>
+<td><code>12</code></td>
+</tr>
+<tr>
+<td><code>defaultCooldown</code></td>
+<td><code>[cooldown] default</code></td>
+<td><code>0</code></td>
+</tr>
+<tr>
+<td><code>cooldownMessage</code></td>
+<td><code>[cooldown] message</code></td>
+<td>silent</td>
+</tr>
+<tr>
+<td><code>antiSpam.enabled</code></td>
+<td><code>[anti_spam] enabled</code></td>
+<td><code>false</code></td>
+</tr>
+<tr>
+<td><code>antiSpam.windowMs</code></td>
+<td><code>[anti_spam] window_ms</code></td>
+<td><code>5000</code></td>
+</tr>
+<tr>
+<td><code>antiSpam.maxMessages</code></td>
+<td><code>[anti_spam] max_messages</code></td>
+<td><code>5</code></td>
+</tr>
+<tr>
+<td><code>antiSpam.message</code></td>
+<td><code>[anti_spam] message</code></td>
+<td>a short warning</td>
+</tr>
+<tr>
+<td><code>permissionMessages.owner</code></td>
+<td><code>[permission] owner_message</code></td>
+<td>English text</td>
+</tr>
+<tr>
+<td><code>permissionMessages.admin</code></td>
+<td><code>[permission] admin_message</code></td>
+<td>English text</td>
+</tr>
+<tr>
+<td><code>logger.enabled</code></td>
+<td><code>[logger] enabled</code></td>
+<td><code>true</code></td>
+</tr>
+<tr>
+<td><code>logger.showPn</code></td>
+<td><code>[logger] show_pn</code></td>
+<td><code>true</code></td>
+</tr>
+<tr>
+<td><code>logger.format</code>, <code>logger.logFn</code></td>
+<td>code only</td>
+<td>built in</td>
+</tr>
+<tr>
+<td><code>rateLimit.enabled</code></td>
+<td><code>[rate_limit] enabled</code></td>
+<td><code>true</code></td>
+</tr>
+<tr>
+<td><code>rateLimit.globalPerMinute</code></td>
+<td><code>[rate_limit] global_per_minute</code></td>
+<td><code>35</code></td>
+</tr>
+<tr>
+<td><code>rateLimit.burst</code></td>
+<td><code>[rate_limit] burst</code></td>
+<td><code>6</code></td>
+</tr>
+<tr>
+<td><code>rateLimit.perChatMinDelayMs</code></td>
+<td><code>[rate_limit] per_chat_min_delay_ms</code></td>
+<td><code>550</code></td>
+</tr>
+<tr>
+<td><code>rateLimit.jitterMs</code></td>
+<td><code>[rate_limit] jitter_ms</code></td>
+<td><code>350</code></td>
+</tr>
+<tr>
+<td><code>rateLimit.maxQueueSize</code></td>
+<td><code>[rate_limit] max_queue_size</code></td>
+<td><code>200</code></td>
+</tr>
+<tr>
+<td><code>cli.enabled</code></td>
+<td><code>[cli] enabled</code></td>
+<td><code>true</code></td>
+</tr>
+<tr>
+<td><code>cli.interactive</code></td>
+<td><code>[cli] interactive</code></td>
+<td><code>true</code> in a terminal</td>
+</tr>
+<tr>
+<td><code>cli.clearOnStart</code></td>
+<td><code>[cli] clear_on_start</code></td>
+<td><code>false</code></td>
+</tr>
+<tr>
+<td><code>dashboard.enabled</code></td>
+<td><code>[dashboard] enabled</code></td>
+<td><code>false</code></td>
+</tr>
+<tr>
+<td><code>dashboard.port</code></td>
+<td><code>[dashboard] port</code></td>
+<td><code>3000</code></td>
+</tr>
+<tr>
+<td><code>dashboard.host</code></td>
+<td><code>[dashboard] host</code></td>
+<td><code>"127.0.0.1"</code></td>
+</tr>
+<tr>
+<td><code>socketConfig</code></td>
+<td>code only</td>
+<td><code>{}</code></td>
+</tr>
+<tr>
+<td><code>configDir</code></td>
+<td>code only</td>
+<td>current directory</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>socketConfig</code> is merged into the socket settings; <code>auth</code> cannot be replaced.</p>
+<h2 id="configbt-format">config.bt format</h2>
+<figure class="code"><figcaption><span>config.bt / INI</span><button type="button">Copy</button></figcaption><pre><code><span class="c1"># comments start with #</span>
+<span class="k">[bot]</span>
+<span class="na">prefix</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"."</span>
+<span class="na">owners</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">["628123456789@s.whatsapp.net"]</span>
+
+<span class="k">[anti_spam]</span>
+<span class="na">enabled</span><span class="w">      </span><span class="o">=</span><span class="w"> </span><span class="s">true</span>
+<span class="na">max_messages</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">6</span>
+</code></pre></figure>
+<p>Values may be strings, numbers, <code>true</code>/<code>false</code> or one-line arrays. Unknown keys and malformed lines are <strong>ignored without a warning</strong>, so check spelling. Escapes such as <code>\n</code> are not converted. The <code>[plugins] dir</code> key in the template is not read.</p>
+<h2 id="projects-from-the-generator">Projects from the generator</h2>
+<p>Their <code>config.bt</code> differs from the library defaults: anti-spam is on (6 per 5 s) and the dashboard is enabled.</p>
+<h2 id="environment-variables">Environment variables</h2>
+<p>botify-wa reads none for configuration. Pass them yourself:</p>
+<figure class="code"><figcaption><span>JavaScript</span><button type="button">Copy</button></figcaption><pre><code><span class="kd">const</span><span class="w"> </span><span class="nx">bot</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nx">Bot</span><span class="p">({</span>
+<span class="w">  </span><span class="nx">prefix</span><span class="o">:</span><span class="w"> </span><span class="nx">process</span><span class="p">.</span><span class="nx">env</span><span class="p">.</span><span class="nx">PREFIX</span><span class="w"> </span><span class="o">??</span><span class="w"> </span><span class="s2">"!"</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">owners</span><span class="o">:</span><span class="w"> </span><span class="nx">process</span><span class="p">.</span><span class="nx">env</span><span class="p">.</span><span class="nx">OWNERS</span><span class="o">?</span><span class="p">.</span><span class="nx">split</span><span class="p">(</span><span class="s2">","</span><span class="p">)</span><span class="w"> </span><span class="o">??</span><span class="w"> </span><span class="p">[],</span>
+<span class="p">});</span>
+</code></pre></figure></article><div class="pager"><a class="prev" href="api-context.html"><small>Previous</small>Context API</a><a class="next" href="cli.html"><small>Next</small>Command line</a></div><p class="edit">botify-wa 1.1.1 · MIT License</p></main><aside class="toc"><h4>On this page</h4><a class="l2" href="#all-options">All options</a><a class="l2" href="#configbt-format">config.bt format</a><a class="l2" href="#projects-from-the-generator">Projects from the generator</a><a class="l2" href="#environment-variables">Environment variables</a></aside></div><dialog id="search"><input type="search" placeholder="Search the docs…" aria-label="Search the docs" autocomplete="off"><ul></ul></dialog>
+<script src="search-index.js"></script><script src="app.js"></script></body></html>

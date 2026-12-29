@@ -1,0 +1,145 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Receiving messages · botify-wa</title><meta name="description" content="Everything you can read from the incoming message."><link rel="icon" href="assets/icon.svg">
+<script>try{var t=localStorage.getItem("theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="style.css"></head><body class="doc"><header><button class="icon menu" aria-label="Open navigation" aria-expanded="false">☰</button><a class="brand" href="index.html"><img class="l" src="assets/logo-light.svg" alt="botify-wa"><img class="d" src="assets/logo-dark.svg" alt="botify-wa"></a><span class="ver">v1.1.1</span><span class="sp"></span>
+<button class="search-btn" aria-label="Search"><span>Search</span><kbd>Ctrl K</kbd></button>
+<nav><a href="getting-started.html">Docs</a><a href="api-context.html">API</a><a href="https://github.com/hendprw/botify-wa">GitHub</a><a href="https://www.npmjs.com/package/botify-wa">npm</a></nav>
+<button class="icon theme" aria-label="Switch theme">◐</button></header><div class="layout"><aside class="side"><h4>Start</h4><a href="getting-started.html">Getting started</a><a href="concepts.html">How it works</a><h4>Guides</h4><a href="commands.html">Commands</a><a href="middleware.html">Middleware</a><a href="plugins.html">Plugins</a><a href="receiving.html" class=on aria-current=page>Receiving messages</a><a href="sending.html">Text and media</a><a href="interactive.html">Buttons, lists and polls</a><a href="rich.html">Rich content</a><a href="groups.html">Actions and groups</a><a href="events.html">Events and errors</a><a href="recipes.html">Recipes</a><a href="deployment.html">Deployment</a><h4>Reference</h4><a href="api-bot.html">Bot API</a><a href="api-context.html">Context API</a><a href="configuration.html">Configuration</a><a href="cli.html">Command line</a><a href="dashboard.html">Web dashboard</a><a href="api-utilities.html">Utilities and exports</a><h4>Help</h4><a href="faq.html">Troubleshooting</a><a href="security.html">Security and changelog</a></aside><main><p class="crumb">Guides</p><article><h1 id="receiving-messages">Receiving messages</h1>
+<p>Everything you can read from the incoming message.</p>
+<h2 id="text-and-type">Text and type</h2>
+<p><code>ctx.text</code> is the message text, or the caption of an image, video or document, or the <code>id</code> of a tapped button or list row. <code>ctx.type</code> says what arrived.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th><code>ctx.type</code></th>
+<th>Extra fields</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>text</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>image</code>, <code>video</code>, <code>document</code></td>
+<td><code>mimetype</code>, <code>caption</code>, <code>fileName</code></td>
+</tr>
+<tr>
+<td><code>audio</code></td>
+<td><code>isPtt</code> (voice note)</td>
+</tr>
+<tr>
+<td><code>sticker</code></td>
+<td><code>isAnimatedSticker</code></td>
+</tr>
+<tr>
+<td><code>location</code>, <code>liveLocation</code></td>
+<td><code>location { latitude, longitude, name, address }</code></td>
+</tr>
+<tr>
+<td><code>contact</code> / <code>contacts</code></td>
+<td><code>contact</code> / <code>contacts[] { displayName, vcard }</code></td>
+</tr>
+<tr>
+<td><code>poll</code></td>
+<td><code>poll { name, options, selectableCount }</code></td>
+</tr>
+<tr>
+<td><code>buttonsResponse</code>, <code>templateButtonReply</code></td>
+<td><code>buttonReply { id, text }</code></td>
+</tr>
+<tr>
+<td><code>interactiveResponse</code></td>
+<td><code>buttonReply { id, name }</code>, <code>listReply</code> for list taps</td>
+</tr>
+<tr>
+<td><code>listResponse</code></td>
+<td><code>listReply { id, title }</code></td>
+</tr>
+<tr>
+<td><code>groupInvite</code></td>
+<td><code>groupInvite { jid, code, expiration, name }</code></td>
+</tr>
+<tr>
+<td><code>protocol</code></td>
+<td><code>protocol { kind, key, editedText }</code>, <code>kind</code> is <code>edit</code>, <code>delete</code>, <code>ephemeralSetting</code> or <code>unknown</code></td>
+</tr>
+<tr>
+<td><code>reaction</code>, <code>pollUpdate</code>, <code>product</code>, <code>order</code>, <code>event</code>, <code>call</code></td>
+<td>use <code>ctx.raw</code></td>
+</tr>
+<tr>
+<td><code>unsupported</code>, <code>unknown</code></td>
+<td>use <code>ctx.raw</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Disappearing and view-once wrappers are unwrapped, so the type is the real content.</p>
+<h2 id="react-to-non-command-messages">React to non-command messages</h2>
+<figure class="code"><figcaption><span>JavaScript</span><button type="button">Copy</button></figcaption><pre><code><span class="nx">bot</span><span class="p">.</span><span class="nx">on</span><span class="p">(</span><span class="s2">"message"</span><span class="p">,</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="p">(</span><span class="nx">ctx</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">ctx</span><span class="p">.</span><span class="nx">fromMe</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="p">;</span><span class="w">                 </span><span class="c1">// avoid replying to yourself forever</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">ctx</span><span class="p">.</span><span class="nx">type</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="s2">"location"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">latitude</span><span class="p">,</span><span class="w"> </span><span class="nx">longitude</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">ctx</span><span class="p">.</span><span class="nx">location</span><span class="p">;</span>
+<span class="w">    </span><span class="k">await</span><span class="w"> </span><span class="nx">ctx</span><span class="p">.</span><span class="nx">reply</span><span class="p">(</span><span class="sb">`You are at </span><span class="si">${</span><span class="nx">latitude</span><span class="si">}</span><span class="sb">, </span><span class="si">${</span><span class="nx">longitude</span><span class="si">}</span><span class="sb">`</span><span class="p">);</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">});</span>
+</code></pre></figure>
+<h2 id="replies-quoted-messages">Replies (quoted messages)</h2>
+<figure class="code"><figcaption><span>JavaScript</span><button type="button">Copy</button></figcaption><pre><code><span class="nx">bot</span><span class="p">.</span><span class="nx">command</span><span class="p">(</span><span class="s2">"who"</span><span class="p">,</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="p">(</span><span class="nx">ctx</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="nx">ctx</span><span class="p">.</span><span class="nx">quoted</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="nx">ctx</span><span class="p">.</span><span class="nx">reply</span><span class="p">(</span><span class="s2">"Reply to a message first."</span><span class="p">);</span>
+<span class="w">  </span><span class="k">await</span><span class="w"> </span><span class="nx">ctx</span><span class="p">.</span><span class="nx">reply</span><span class="p">(</span><span class="sb">`From </span><span class="si">${</span><span class="nx">ctx</span><span class="p">.</span><span class="nx">quoted</span><span class="p">.</span><span class="nx">senderNumber</span><span class="si">}</span><span class="sb">, type </span><span class="si">${</span><span class="nx">ctx</span><span class="p">.</span><span class="nx">quoted</span><span class="p">.</span><span class="nx">type</span><span class="si">}</span><span class="sb">: </span><span class="si">${</span><span class="nx">ctx</span><span class="p">.</span><span class="nx">quoted</span><span class="p">.</span><span class="nx">text</span><span class="si">}</span><span class="sb">`</span><span class="p">);</span>
+<span class="p">});</span>
+</code></pre></figure>
+<p><code>ctx.repliedToBot</code> is <code>true</code> when the quoted message is the bot's.</p>
+<h2 id="download-media">Download media</h2>
+<figure class="code"><figcaption><span>JavaScript</span><button type="button">Copy</button></figcaption><pre><code><span class="nx">bot</span><span class="p">.</span><span class="nx">command</span><span class="p">(</span><span class="s2">"save"</span><span class="p">,</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="p">(</span><span class="nx">ctx</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">media</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">ctx</span><span class="p">.</span><span class="nx">isMedia</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="nx">ctx</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="nx">ctx</span><span class="p">.</span><span class="nx">quoted</span><span class="o">?</span><span class="p">.</span><span class="nx">isMedia</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="nx">ctx</span><span class="p">.</span><span class="nx">quoted</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="kc">null</span><span class="p">;</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="nx">media</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="nx">ctx</span><span class="p">.</span><span class="nx">reply</span><span class="p">(</span><span class="s2">"Send or reply to a file."</span><span class="p">);</span>
+
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">buffer</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">media</span><span class="p">.</span><span class="nx">download</span><span class="p">();</span>
+<span class="w">  </span><span class="k">await</span><span class="w"> </span><span class="nx">ctx</span><span class="p">.</span><span class="nx">reply</span><span class="p">(</span><span class="sb">`Got </span><span class="si">${</span><span class="nx">buffer</span><span class="p">.</span><span class="nx">length</span><span class="si">}</span><span class="sb"> bytes (</span><span class="si">${</span><span class="nx">media</span><span class="p">.</span><span class="nx">mimetype</span><span class="si">}</span><span class="sb">)`</span><span class="p">);</span>
+<span class="p">});</span>
+</code></pre></figure>
+<p>For large files use <code>await media.saveMedia("./downloads/file.bin")</code> (the folder must exist) or <code>await media.download({ asStream: true })</code>.</p>
+<div class="admonition warning">
+<p class="admonition-title">File names come from the sender</p>
+<p>Never use <code>ctx.fileName</code> directly as a path. Generate your own name, for example from <code>ctx.id</code>.</p>
+</div>
+<h2 id="mentions">Mentions</h2>
+<figure class="code"><figcaption><span>JavaScript</span><button type="button">Copy</button></figcaption><pre><code><span class="nx">ctx</span><span class="p">.</span><span class="nx">mentions</span><span class="p">;</span><span class="w">                          </span><span class="c1">// JIDs mentioned in this message</span>
+<span class="nx">ctx</span><span class="p">.</span><span class="nx">isMentioned</span><span class="p">(</span><span class="nx">ctx</span><span class="p">.</span><span class="nx">botJid</span><span class="p">);</span><span class="w">           </span><span class="c1">// was the bot mentioned?</span>
+<span class="nx">ctx</span><span class="p">.</span><span class="nx">isMentioned</span><span class="p">(</span><span class="nx">ctx</span><span class="p">.</span><span class="nx">botLid</span><span class="p">);</span>
+</code></pre></figure>
+<p>Groups may identify members by LID, so check both.</p>
+<h2 id="who-sent-it">Who sent it</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>from</code></td>
+<td>The chat (group or person)</td>
+</tr>
+<tr>
+<td><code>sender</code></td>
+<td>The author's JID, phone or LID form</td>
+</tr>
+<tr>
+<td><code>senderPn</code></td>
+<td>Phone JID, or <code>null</code> if WhatsApp did not provide it</td>
+</tr>
+<tr>
+<td><code>senderLid</code></td>
+<td>LID, or <code>null</code></td>
+</tr>
+<tr>
+<td><code>senderNumber</code></td>
+<td>Digits before <code>@</code>. With no phone JID this is the LID number</td>
+</tr>
+</tbody>
+</table></div></article><div class="pager"><a class="prev" href="plugins.html"><small>Previous</small>Plugins</a><a class="next" href="sending.html"><small>Next</small>Text and media</a></div><p class="edit">botify-wa 1.1.1 · MIT License</p></main><aside class="toc"><h4>On this page</h4><a class="l2" href="#text-and-type">Text and type</a><a class="l2" href="#react-to-non-command-messages">React to non-command messages</a><a class="l2" href="#replies-quoted-messages">Replies (quoted messages)</a><a class="l2" href="#download-media">Download media</a><a class="l2" href="#mentions">Mentions</a><a class="l2" href="#who-sent-it">Who sent it</a></aside></div><dialog id="search"><input type="search" placeholder="Search the docs…" aria-label="Search the docs" autocomplete="off"><ul></ul></dialog>
+<script src="search-index.js"></script><script src="app.js"></script></body></html>

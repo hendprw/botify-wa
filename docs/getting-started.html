@@ -1,0 +1,113 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Getting started · botify-wa</title><meta name="description" content="Install botify-wa, pair your WhatsApp account, and answer your first command."><link rel="icon" href="assets/icon.svg">
+<script>try{var t=localStorage.getItem("theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="style.css"></head><body class="doc"><header><button class="icon menu" aria-label="Open navigation" aria-expanded="false">☰</button><a class="brand" href="index.html"><img class="l" src="assets/logo-light.svg" alt="botify-wa"><img class="d" src="assets/logo-dark.svg" alt="botify-wa"></a><span class="ver">v1.1.1</span><span class="sp"></span>
+<button class="search-btn" aria-label="Search"><span>Search</span><kbd>Ctrl K</kbd></button>
+<nav><a href="getting-started.html">Docs</a><a href="api-context.html">API</a><a href="https://github.com/hendprw/botify-wa">GitHub</a><a href="https://www.npmjs.com/package/botify-wa">npm</a></nav>
+<button class="icon theme" aria-label="Switch theme">◐</button></header><div class="layout"><aside class="side"><h4>Start</h4><a href="getting-started.html" class=on aria-current=page>Getting started</a><a href="concepts.html">How it works</a><h4>Guides</h4><a href="commands.html">Commands</a><a href="middleware.html">Middleware</a><a href="plugins.html">Plugins</a><a href="receiving.html">Receiving messages</a><a href="sending.html">Text and media</a><a href="interactive.html">Buttons, lists and polls</a><a href="rich.html">Rich content</a><a href="groups.html">Actions and groups</a><a href="events.html">Events and errors</a><a href="recipes.html">Recipes</a><a href="deployment.html">Deployment</a><h4>Reference</h4><a href="api-bot.html">Bot API</a><a href="api-context.html">Context API</a><a href="configuration.html">Configuration</a><a href="cli.html">Command line</a><a href="dashboard.html">Web dashboard</a><a href="api-utilities.html">Utilities and exports</a><h4>Help</h4><a href="faq.html">Troubleshooting</a><a href="security.html">Security and changelog</a></aside><main><p class="crumb">Start</p><article><h1 id="getting-started">Getting started</h1>
+<p>Install botify-wa, pair your WhatsApp account, and answer your first command.</p>
+<h2 id="requirements">Requirements</h2>
+<ul>
+<li><strong>Node.js 20 or later.</strong> Check with <code>node -v</code>.</li>
+<li><strong>Git</strong>, because the <code>libsignal</code> dependency is installed from a Git repository.</li>
+<li>A WhatsApp account. Use a spare number while you develop.</li>
+<li>Optional: <code>ffmpeg</code> on your <code>PATH</code> for video thumbnails.</li>
+</ul>
+<div class="admonition warning">
+<p class="admonition-title">Unofficial protocol</p>
+<p>botify-wa is not affiliated with or endorsed by WhatsApp or Meta. WhatsApp may restrict or ban accounts that use it.</p>
+</div>
+<h2 id="option-a-generate-a-project">Option A: generate a project</h2>
+<figure class="code"><figcaption><span>Terminal</span><button type="button">Copy</button></figcaption><pre><code>npx<span class="w"> </span>botify-wa<span class="w"> </span>build<span class="w"> </span>my-bot
+<span class="nb">cd</span><span class="w"> </span>my-bot
+npm<span class="w"> </span>install
+npm<span class="w"> </span>start
+</code></pre></figure>
+<p>The generator creates:</p>
+<figure class="code"><figcaption><span>Text</span><button type="button">Copy</button></figcaption><pre><code>my-bot/
+├── index.js          # creates the Bot, loads plugins, handles events
+├── config.bt         # settings
+├── package.json      # "start" and "dev" (node --watch) scripts
+├── .gitignore        # node_modules/, session/, .env, *.log
+└── plugins/
+    ├── admin.js      # !admin, !admin ban, !admin kick (examples only)
+    ├── info.js       # !info
+    ├── location.js   # !lokasi
+    ├── menu.js       # !menu, !help
+    └── ping.js       # see the note below
+</code></pre></figure>
+<p>The name is lowercased and characters other than <code>a-z</code>, <code>0-9</code>, <code>-</code> and <code>_</code> become <code>-</code>. The target folder must not exist or must be empty.</p>
+<div class="admonition bug">
+<p class="admonition-title">In 1.1.1 there is no !ping command</p>
+<p>The generated <code>plugins/ping.js</code> registers <code>info</code> a second time and overrides <code>info.js</code>. Replace its contents with:</p>
+<figure class="code"><figcaption><span>JavaScript</span><button type="button">Copy</button></figcaption><pre><code><span class="k">export</span><span class="w"> </span><span class="k">default</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="p">(</span><span class="nx">bot</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">bot</span><span class="p">.</span><span class="nx">command</span><span class="p">(</span><span class="s2">"ping"</span><span class="p">,</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="p">(</span><span class="nx">ctx</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">await</span><span class="w"> </span><span class="nx">ctx</span><span class="p">.</span><span class="nx">reply</span><span class="p">(</span><span class="s2">"pong"</span><span class="p">);</span>
+<span class="w">  </span><span class="p">},</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">category</span><span class="o">:</span><span class="w"> </span><span class="s2">"Umum"</span><span class="p">,</span><span class="w"> </span><span class="nx">description</span><span class="o">:</span><span class="w"> </span><span class="s2">"Check that the bot is alive"</span><span class="w"> </span><span class="p">});</span>
+<span class="p">}</span>
+</code></pre></figure>
+</div>
+<h2 id="option-b-add-to-an-existing-project">Option B: add to an existing project</h2>
+<p>botify-wa is ESM only, so your <code>package.json</code> needs <code>"type": "module"</code>.</p>
+<figure class="code"><figcaption><span>Terminal</span><button type="button">Copy</button></figcaption><pre><code>npm<span class="w"> </span>init<span class="w"> </span>-y
+npm<span class="w"> </span>pkg<span class="w"> </span><span class="nb">set</span><span class="w"> </span><span class="nv">type</span><span class="o">=</span>module
+npm<span class="w"> </span>install<span class="w"> </span>botify-wa
+</code></pre></figure>
+<figure class="code"><figcaption><span>JavaScript</span><button type="button">Copy</button></figcaption><pre><code><span class="c1">// index.js</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">Bot</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"botify-wa"</span><span class="p">;</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">bot</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nx">Bot</span><span class="p">({</span><span class="w"> </span><span class="nx">prefix</span><span class="o">:</span><span class="w"> </span><span class="s2">"!"</span><span class="w"> </span><span class="p">});</span>
+
+<span class="nx">bot</span><span class="p">.</span><span class="nx">command</span><span class="p">(</span><span class="s2">"ping"</span><span class="p">,</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="p">(</span><span class="nx">ctx</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">await</span><span class="w"> </span><span class="nx">ctx</span><span class="p">.</span><span class="nx">reply</span><span class="p">(</span><span class="s2">"pong"</span><span class="p">);</span>
+<span class="p">},</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">description</span><span class="o">:</span><span class="w"> </span><span class="s2">"Check that the bot is running"</span><span class="w"> </span><span class="p">});</span>
+
+<span class="nx">bot</span><span class="p">.</span><span class="nx">on</span><span class="p">(</span><span class="s2">"ready"</span><span class="p">,</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">console</span><span class="p">.</span><span class="nx">log</span><span class="p">(</span><span class="s2">"Connected"</span><span class="p">));</span>
+
+<span class="k">await</span><span class="w"> </span><span class="nx">bot</span><span class="p">.</span><span class="nx">start</span><span class="p">();</span>
+</code></pre></figure>
+<figure class="code"><figcaption><span>Terminal</span><button type="button">Copy</button></figcaption><pre><code>node<span class="w"> </span>index.js
+</code></pre></figure>
+<h2 id="pair-your-account">Pair your account</h2>
+<ol>
+<li>Run the bot. A QR code appears in the terminal.</li>
+<li>On your phone open <strong>WhatsApp → Linked devices → Link a device</strong>.</li>
+<li>Scan the code. WhatsApp then asks the bot to restart the connection once; botify-wa does this automatically.</li>
+<li>Send <code>!ping</code> to the number, from another account or from your own.</li>
+</ol>
+<p>The login is saved in <code>./session</code>. To pair again, stop the bot and delete that folder.</p>
+<div class="admonition danger">
+<p class="admonition-title">Protect the session folder</p>
+<p>Anyone who has <code>./session</code> can use your account. Never commit it, upload it or share it.</p>
+</div>
+<h2 id="optional-packages">Optional packages</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Package</th>
+<th>Used for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>sharp</code> or <code>jimp</code></td>
+<td>Image thumbnails and stickers</td>
+</tr>
+<tr>
+<td><code>link-preview-js</code></td>
+<td>Automatic link previews</td>
+</tr>
+<tr>
+<td><code>audio-decode</code></td>
+<td>Voice note waveforms</td>
+</tr>
+</tbody>
+</table></div>
+<p>Without <code>sharp</code> the core prints a warning at startup. Install it with <code>npm install sharp</code>.</p>
+<h2 id="next-steps">Next steps</h2>
+<ul>
+<li><a href="commands.html">Commands</a>: sub-commands, permissions and cooldowns</li>
+<li><a href="plugins.html">Plugins</a>: one file per feature</li>
+<li><a href="receiving.html">Receiving messages</a>: read text, media, replies and taps</li>
+</ul></article><div class="pager"><a class="next" href="concepts.html"><small>Next</small>How it works</a></div><p class="edit">botify-wa 1.1.1 · MIT License</p></main><aside class="toc"><h4>On this page</h4><a class="l2" href="#requirements">Requirements</a><a class="l2" href="#option-a-generate-a-project">Option A: generate a project</a><a class="l2" href="#option-b-add-to-an-existing-project">Option B: add to an existing project</a><a class="l2" href="#pair-your-account">Pair your account</a><a class="l2" href="#optional-packages">Optional packages</a><a class="l2" href="#next-steps">Next steps</a></aside></div><dialog id="search"><input type="search" placeholder="Search the docs…" aria-label="Search the docs" autocomplete="off"><ul></ul></dialog>
+<script src="search-index.js"></script><script src="app.js"></script></body></html>

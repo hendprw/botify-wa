@@ -1,0 +1,208 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Context API · botify-wa</title><meta name="description" content="Every property and method of ctx."><link rel="icon" href="assets/icon.svg">
+<script>try{var t=localStorage.getItem("theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="style.css"></head><body class="doc"><header><button class="icon menu" aria-label="Open navigation" aria-expanded="false">☰</button><a class="brand" href="index.html"><img class="l" src="assets/logo-light.svg" alt="botify-wa"><img class="d" src="assets/logo-dark.svg" alt="botify-wa"></a><span class="ver">v1.1.1</span><span class="sp"></span>
+<button class="search-btn" aria-label="Search"><span>Search</span><kbd>Ctrl K</kbd></button>
+<nav><a href="getting-started.html">Docs</a><a href="api-context.html">API</a><a href="https://github.com/hendprw/botify-wa">GitHub</a><a href="https://www.npmjs.com/package/botify-wa">npm</a></nav>
+<button class="icon theme" aria-label="Switch theme">◐</button></header><div class="layout"><aside class="side"><h4>Start</h4><a href="getting-started.html">Getting started</a><a href="concepts.html">How it works</a><h4>Guides</h4><a href="commands.html">Commands</a><a href="middleware.html">Middleware</a><a href="plugins.html">Plugins</a><a href="receiving.html">Receiving messages</a><a href="sending.html">Text and media</a><a href="interactive.html">Buttons, lists and polls</a><a href="rich.html">Rich content</a><a href="groups.html">Actions and groups</a><a href="events.html">Events and errors</a><a href="recipes.html">Recipes</a><a href="deployment.html">Deployment</a><h4>Reference</h4><a href="api-bot.html">Bot API</a><a href="api-context.html" class=on aria-current=page>Context API</a><a href="configuration.html">Configuration</a><a href="cli.html">Command line</a><a href="dashboard.html">Web dashboard</a><a href="api-utilities.html">Utilities and exports</a><h4>Help</h4><a href="faq.html">Troubleshooting</a><a href="security.html">Security and changelog</a></aside><main><p class="crumb">Reference</p><article><h1 id="context-api">Context API</h1>
+<p>Every property and method of <code>ctx</code>.</p>
+<h2 id="properties">Properties</h2>
+<h3 id="chat-and-sender">Chat and sender</h3>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Property</th>
+<th>Type</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>from</code></td>
+<td>string</td>
+<td>Chat JID</td>
+</tr>
+<tr>
+<td><code>sender</code></td>
+<td>string</td>
+<td>Author JID</td>
+</tr>
+<tr>
+<td><code>senderPn</code>, <code>senderLid</code></td>
+<td>string | null</td>
+<td>Phone and LID forms</td>
+</tr>
+<tr>
+<td><code>senderNumber</code></td>
+<td>string</td>
+<td>Digits before <code>@</code></td>
+</tr>
+<tr>
+<td><code>pushName</code></td>
+<td>string</td>
+<td>Display name, <code>"Unknown"</code> if missing</td>
+</tr>
+<tr>
+<td><code>chatType</code></td>
+<td>string</td>
+<td><code>group</code>, <code>private</code>, <code>channel</code>, <code>broadcast</code></td>
+</tr>
+<tr>
+<td><code>isGroup</code>, <code>isOwner</code>, <code>fromMe</code></td>
+<td>boolean</td>
+<td></td>
+</tr>
+<tr>
+<td><code>botJid</code>, <code>botLid</code></td>
+<td>string | null</td>
+<td>The bot's own IDs</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="message">Message</h3>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Property</th>
+<th>Type</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>id</code></td>
+<td>string</td>
+<td>Message ID</td>
+</tr>
+<tr>
+<td><code>timestamp</code></td>
+<td>number</td>
+<td>Unix seconds</td>
+</tr>
+<tr>
+<td><code>type</code></td>
+<td>string</td>
+<td>See <a href="receiving.html">Receiving messages</a></td>
+</tr>
+<tr>
+<td><code>text</code></td>
+<td>string</td>
+<td>Text, caption or tapped id</td>
+</tr>
+<tr>
+<td><code>command</code>, <code>subcommand</code></td>
+<td>string | null</td>
+<td>Parsed names</td>
+</tr>
+<tr>
+<td><code>args</code></td>
+<td>string[]</td>
+<td>Arguments</td>
+</tr>
+<tr>
+<td><code>mentions</code></td>
+<td>string[]</td>
+<td>Mentioned JIDs</td>
+</tr>
+<tr>
+<td><code>quoted</code></td>
+<td>Quoted | null</td>
+<td>The replied-to message</td>
+</tr>
+<tr>
+<td><code>repliedToBot</code>, <code>isForwarded</code></td>
+<td>boolean</td>
+<td></td>
+</tr>
+<tr>
+<td><code>forwardingScore</code>, <code>expiration</code></td>
+<td>number</td>
+<td></td>
+</tr>
+<tr>
+<td><code>isMedia</code>, <code>isPtt</code>, <code>isViewOnce</code>, <code>isAnimatedSticker</code></td>
+<td>boolean</td>
+<td></td>
+</tr>
+<tr>
+<td><code>mimetype</code>, <code>caption</code>, <code>fileName</code></td>
+<td>string | null</td>
+<td></td>
+</tr>
+<tr>
+<td><code>raw</code></td>
+<td>object</td>
+<td>The original message</td>
+</tr>
+<tr>
+<td><code>sock</code></td>
+<td>object</td>
+<td>The socket</td>
+</tr>
+<tr>
+<td><code>botConfig</code></td>
+<td>object</td>
+<td><code>prefix</code>, <code>owners</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Type-specific: <code>location</code>, <code>contact</code>, <code>contacts</code>, <code>poll</code>, <code>buttonReply</code>, <code>listReply</code>, <code>groupInvite</code>, <code>protocol</code>.</p>
+<h2 id="methods">Methods</h2>
+<p>All return promises except <code>isMentioned</code>.</p>
+<h3 id="text">Text</h3>
+<ul>
+<li><code>reply(text, options)</code></li>
+<li><code>send(content, options)</code></li>
+<li><code>sendCard({ url, text, title, description, thumbnail, thumbnailWidth, highQuality }, options)</code></li>
+</ul>
+<h3 id="media">Media</h3>
+<ul>
+<li><code>sendImage(source, options)</code></li>
+<li><code>sendVideo(source, options)</code></li>
+<li><code>sendAudio(source, options)</code></li>
+<li><code>sendDocument(source, options)</code></li>
+<li><code>sendSticker(source, options)</code></li>
+<li><code>sendStickerPack({ name, publisher, description, stickers, cover }, options)</code></li>
+<li><code>sendAlbum(items, options)</code></li>
+</ul>
+<h3 id="interactive-and-other">Interactive and other</h3>
+<ul>
+<li><code>sendButtons(content, buttons, options)</code></li>
+<li><code>sendListMenu(content, sections, options)</code></li>
+<li><code>sendButtonLocation(content, options)</code></li>
+<li><code>sendPoll({ name, options, selectableCount }, sendOptions)</code></li>
+<li><code>sendPollResult({ name, votes }, options)</code></li>
+<li><code>sendContact(contacts, { displayName })</code></li>
+<li><code>sendLocation({ latitude, longitude, name, address }, options)</code></li>
+<li><code>sendEvent({ name, description, startTime, endTime, location }, options)</code></li>
+<li><code>sendProduct(product, options)</code></li>
+<li><code>sendPayment({ amount, currency, note, from }, options)</code></li>
+<li><code>sendStatusMention(content, jids)</code></li>
+</ul>
+<h3 id="rich">Rich</h3>
+<ul>
+<li><code>sendTable(title, headers, rows, options)</code></li>
+<li><code>sendTableV2(table, options)</code></li>
+<li><code>sendRichList(title, items, options)</code></li>
+<li><code>sendCodeBlock(code, options)</code></li>
+<li><code>sendCodeBlockV2(code, options)</code></li>
+<li><code>sendLink(text, links, options)</code></li>
+<li><code>sendLinkV2(text, links, options)</code></li>
+<li><code>sendRichMessage(submessages, options)</code></li>
+</ul>
+<h3 id="actions-and-media">Actions and media</h3>
+<ul>
+<li><code>download({ asStream })</code>, <code>saveMedia(path, options)</code></li>
+<li><code>react(emoji)</code>, <code>removeReaction()</code></li>
+<li><code>editMessage(target, content)</code>, <code>edit(text)</code></li>
+<li><code>deleteMessage(target)</code>, <code>delete()</code></li>
+<li><code>pin(seconds)</code>, <code>unpin()</code>, <code>star(boolean)</code>, <code>forward(jid, options)</code></li>
+<li><code>isMentioned(jid)</code></li>
+</ul>
+<h3 id="group">Group</h3>
+<ul>
+<li><code>isGroupAdmin()</code>, <code>isBotAdmin()</code>, <code>groupAdmins()</code>, <code>getGroupName()</code>, <code>describeChat()</code></li>
+</ul>
+<h2 id="quoted">Quoted</h2>
+<p><code>ctx.quoted</code> has <code>raw</code>, <code>sender</code>, <code>senderNumber</code>, <code>fromMe</code>, <code>type</code>, <code>text</code>, <code>isMedia</code>, <code>mimetype</code>, <code>caption</code>, <code>fileName</code>, <code>isViewOnce</code>, <code>mentions</code>, and the methods <code>download()</code>, <code>saveMedia()</code>, <code>react()</code>, <code>delete()</code>.</p></article><div class="pager"><a class="prev" href="api-bot.html"><small>Previous</small>Bot API</a><a class="next" href="configuration.html"><small>Next</small>Configuration</a></div><p class="edit">botify-wa 1.1.1 · MIT License</p></main><aside class="toc"><h4>On this page</h4><a class="l2" href="#properties">Properties</a><a class="l3" href="#chat-and-sender">Chat and sender</a><a class="l3" href="#message">Message</a><a class="l2" href="#methods">Methods</a><a class="l3" href="#text">Text</a><a class="l3" href="#media">Media</a><a class="l3" href="#interactive-and-other">Interactive and other</a><a class="l3" href="#rich">Rich</a><a class="l3" href="#actions-and-media">Actions and media</a><a class="l3" href="#group">Group</a><a class="l2" href="#quoted">Quoted</a></aside></div><dialog id="search"><input type="search" placeholder="Search the docs…" aria-label="Search the docs" autocomplete="off"><ul></ul></dialog>
+<script src="search-index.js"></script><script src="app.js"></script></body></html>

@@ -1,0 +1,176 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bot API · botify-wa</title><meta name="description" content="The Bot class and plugin functions."><link rel="icon" href="assets/icon.svg">
+<script>try{var t=localStorage.getItem("theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="style.css"></head><body class="doc"><header><button class="icon menu" aria-label="Open navigation" aria-expanded="false">☰</button><a class="brand" href="index.html"><img class="l" src="assets/logo-light.svg" alt="botify-wa"><img class="d" src="assets/logo-dark.svg" alt="botify-wa"></a><span class="ver">v1.1.1</span><span class="sp"></span>
+<button class="search-btn" aria-label="Search"><span>Search</span><kbd>Ctrl K</kbd></button>
+<nav><a href="getting-started.html">Docs</a><a href="api-context.html">API</a><a href="https://github.com/hendprw/botify-wa">GitHub</a><a href="https://www.npmjs.com/package/botify-wa">npm</a></nav>
+<button class="icon theme" aria-label="Switch theme">◐</button></header><div class="layout"><aside class="side"><h4>Start</h4><a href="getting-started.html">Getting started</a><a href="concepts.html">How it works</a><h4>Guides</h4><a href="commands.html">Commands</a><a href="middleware.html">Middleware</a><a href="plugins.html">Plugins</a><a href="receiving.html">Receiving messages</a><a href="sending.html">Text and media</a><a href="interactive.html">Buttons, lists and polls</a><a href="rich.html">Rich content</a><a href="groups.html">Actions and groups</a><a href="events.html">Events and errors</a><a href="recipes.html">Recipes</a><a href="deployment.html">Deployment</a><h4>Reference</h4><a href="api-bot.html" class=on aria-current=page>Bot API</a><a href="api-context.html">Context API</a><a href="configuration.html">Configuration</a><a href="cli.html">Command line</a><a href="dashboard.html">Web dashboard</a><a href="api-utilities.html">Utilities and exports</a><h4>Help</h4><a href="faq.html">Troubleshooting</a><a href="security.html">Security and changelog</a></aside><main><p class="crumb">Reference</p><article><h1 id="bot-api">Bot API</h1>
+<p>The <code>Bot</code> class and plugin functions.</p>
+<h2 id="new-botoptions">new Bot(options)</h2>
+<p>Reads <code>config.bt</code> from <code>options.configDir</code> (default: current directory), then applies <code>options</code> on top. See <a href="configuration.html">Configuration</a>.</p>
+<h2 id="methods">Methods</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Returns</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>command(name, handler, options)</code></td>
+<td><code>CommandBuilder</code></td>
+<td>Register a command; <code>.sub()</code> adds sub-commands</td>
+</tr>
+<tr>
+<td><code>use(fn)</code></td>
+<td><code>Bot</code></td>
+<td>Add middleware</td>
+</tr>
+<tr>
+<td><code>on(event, fn)</code> / <code>off(event, fn)</code></td>
+<td><code>Bot</code></td>
+<td>Add or remove a listener</td>
+</tr>
+<tr>
+<td><code>onError(fn)</code></td>
+<td><code>Bot</code></td>
+<td>Add an error handler</td>
+</tr>
+<tr>
+<td><code>start()</code></td>
+<td><code>Promise&lt;socket&gt;</code></td>
+<td>Start UI and dashboard, load the session, connect</td>
+</tr>
+<tr>
+<td><code>stop(options)</code></td>
+<td><code>Promise&lt;void&gt;</code></td>
+<td>Close everything. <code>keepCli</code> / <code>keepDashboard</code> only restart the socket</td>
+</tr>
+<tr>
+<td><code>log(level, message)</code></td>
+<td>entry</td>
+<td>Levels: <code>info</code>, <code>success</code>, <code>warn</code>, <code>error</code>, <code>cmd</code>, <code>event</code></td>
+</tr>
+<tr>
+<td><code>getStatusSnapshot()</code></td>
+<td>object</td>
+<td>See below</td>
+</tr>
+<tr>
+<td><code>getRecentLogs(limit = 50)</code></td>
+<td>array</td>
+<td><code>{ time, level, message }</code>; 250 are kept</td>
+</tr>
+<tr>
+<td><code>clearLogs()</code></td>
+<td></td>
+<td>Empty the log</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>start()</code> resolves when the socket is created, not when it is connected. Use <code>ready</code>.</p>
+<h2 id="properties">Properties</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Property</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>options</code></td>
+<td>The effective configuration</td>
+</tr>
+<tr>
+<td><code>sock</code></td>
+<td>Current socket, or <code>null</code></td>
+</tr>
+<tr>
+<td><code>plugins</code></td>
+<td>The <code>PluginManager</code></td>
+</tr>
+<tr>
+<td><code>cli</code>, <code>dashboard</code></td>
+<td>UI instances, or <code>null</code></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="status-snapshot">Status snapshot</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>status</code></td>
+<td><code>offline</code>, <code>connecting</code>, <code>qr</code>, <code>online</code>, <code>reconnecting</code>, <code>stopped</code></td>
+</tr>
+<tr>
+<td><code>qr</code></td>
+<td>Raw pairing string or <code>null</code></td>
+</tr>
+<tr>
+<td><code>uptimeMs</code>, <code>commandCount</code>, <code>dashboardUrl</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>user</code></td>
+<td><code>{ id, name }</code> or <code>null</code></td>
+</tr>
+<tr>
+<td><code>stats</code></td>
+<td><code>messagesReceived</code>, <code>commandsExecuted</code>, <code>errors</code></td>
+</tr>
+<tr>
+<td><code>engine</code></td>
+<td><code>activePartitions</code>, <code>groupCacheSize</code></td>
+</tr>
+<tr>
+<td><code>memory</code></td>
+<td><code>heapUsed</code>, <code>rss</code></td>
+</tr>
+<tr>
+<td><code>config</code></td>
+<td><code>prefix</code>, <code>concurrency</code>, <code>antiSpam</code>, <code>defaultCooldown</code>, <code>sessionPath</code>, <code>logLevel</code></td>
+</tr>
+</tbody>
+</table></div>
+<p><code>commandsExecuted</code> also counts unknown and blocked commands.</p>
+<h2 id="pluginmanager">PluginManager</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>has(name)</code></td>
+<td>Is a name or alias registered?</td>
+</tr>
+<tr>
+<td><code>list()</code></td>
+<td>Commands with their <code>subcommands</code></td>
+</tr>
+<tr>
+<td><code>listByCategory()</code></td>
+<td><code>Map&lt;category, command[]&gt;</code></td>
+</tr>
+<tr>
+<td><code>dispatch(name, ctx)</code></td>
+<td>Returns <code>{ status: "ok" \| "not_found" \| "stopped" \| "error" }</code></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="loadpluginsbot-dir-options">loadPlugins(bot, dir, options)</h2>
+<p><code>dir</code> defaults to <code>"./plugins"</code>. <code>options.recursive</code> scans subfolders. Returns <code>{ loaded, failed }</code>.</p>
+<h2 id="pairing-without-a-qr-code">Pairing without a QR code</h2>
+<p>botify-wa does not wrap pairing codes. The vendored socket has <code>requestPairingCode(phoneNumber)</code>; this route has not been tested with botify-wa.</p></article><div class="pager"><a class="prev" href="deployment.html"><small>Previous</small>Deployment</a><a class="next" href="api-context.html"><small>Next</small>Context API</a></div><p class="edit">botify-wa 1.1.1 · MIT License</p></main><aside class="toc"><h4>On this page</h4><a class="l2" href="#new-botoptions">new Bot(options)</a><a class="l2" href="#methods">Methods</a><a class="l2" href="#properties">Properties</a><a class="l2" href="#status-snapshot">Status snapshot</a><a class="l2" href="#pluginmanager">PluginManager</a><a class="l2" href="#loadpluginsbot-dir-options">loadPlugins(bot, dir, options)</a><a class="l2" href="#pairing-without-a-qr-code">Pairing without a QR code</a></aside></div><dialog id="search"><input type="search" placeholder="Search the docs…" aria-label="Search the docs" autocomplete="off"><ul></ul></dialog>
+<script src="search-index.js"></script><script src="app.js"></script></body></html>
