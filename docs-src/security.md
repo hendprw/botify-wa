@@ -28,6 +28,9 @@ Use **1.1.1 or later**. If you ran 1.0.0 or earlier, check your followed channel
 
 ## Changelog
 
+### 1.2.2
+- Fixed `Bot.start()` not forwarding `options.dashboard.token` to `WebDashboard`.
+
 ### 1.2.1
 - Re-release to publish cleanly to npm after `v1.2.0` tag conflict.
 

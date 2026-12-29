@@ -81,6 +81,7 @@ export const connectionMethods = {
         this.dashboard = new WebDashboard(this, {
           port: this.options.dashboard.port,
           host: this.options.dashboard.host,
+          token: this.options.dashboard.token,
         });
         await this.dashboard.start();
       }
