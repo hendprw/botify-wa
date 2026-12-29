@@ -1,0 +1,14 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>botify-wa</title><meta name="description" content="WhatsApp bot framework for Node.js"><link rel="icon" href="assets/icon.svg"><link rel="stylesheet" href="style.css"></head><body><header><a href="index.html"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/logo-dark.svg"><img src="assets/logo-light.svg" alt="botify-wa"></picture></a><span class="sp"></span><nav><a href="docs.html">Docs</a><a href="https://github.com/hendprw/botify-wa">GitHub</a><a href="https://www.npmjs.com/package/botify-wa">npm</a></nav></header><div class="hero"><h1>Build WhatsApp bots in Node.js with commands and plugins</h1><p>botify-wa handles routing, permissions, cooldowns and reconnects, so your code is mostly command handlers.</p><p><a class="btn p" href="docs.html#quick-start">Get started</a><a class="btn" href="docs.html">Documentation</a></p>
+<div class="two"><div><h3>Create a project</h3><pre><code>npx botify-wa build my-bot
+cd my-bot
+npm install
+npm start</code></pre><h3>Or write it yourself</h3><pre><code>import { Bot } from &quot;botify-wa&quot;;
+
+const bot = new Bot({ prefix: &quot;!&quot; });
+
+bot.command(&quot;ping&quot;, async (ctx) =&gt; {
+  await ctx.reply(&quot;pong&quot;);
+});
+
+await bot.start();</code></pre></div>
+<div><dl><dt>Commands</dt><dd>Aliases, sub-commands, per-sender cooldowns, owner and group admin checks.</dd><dt>Plugins</dt><dd>One file per feature, loaded from a folder.</dd><dt>Messages</dt><dd>Text, media, polls, buttons, lists and more from the same context object.</dd><dt>Terminal and dashboard</dt><dd>Pair by QR code, read logs and reconnect. The dashboard runs on your machine only.</dd><dt>Unofficial protocol</dt><dd>Not affiliated with WhatsApp or Meta. Accounts can be restricted or banned.</dd></dl></div></div></div><footer>MIT License. Uses a vendored copy of Baileys.</footer><script src="app.js"></script></body></html>

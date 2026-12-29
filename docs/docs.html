@@ -1,0 +1,524 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>botify-wa documentation</title><meta name="description" content="WhatsApp bot framework for Node.js"><link rel="icon" href="assets/icon.svg"><link rel="stylesheet" href="style.css"></head><body><header><button class="menu" aria-label="Menu">☰</button><a href="index.html"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/logo-dark.svg"><img src="assets/logo-light.svg" alt="botify-wa"></picture></a><span class="sp"></span><nav><a href="docs.html">Docs</a><a href="https://github.com/hendprw/botify-wa">GitHub</a><a href="https://www.npmjs.com/package/botify-wa">npm</a></nav></header><div class="layout"><aside><input type="search" placeholder="Search docs" aria-label="Search docs"><h4>Start</h4><a href="#introduction">Introduction</a><a href="#requirements">Requirements</a><a href="#installation">Installation</a><a href="#quick-start">Quick start</a><h4>Guides</h4><a href="#commands">Commands</a><a href="#plugins">Plugins</a><a href="#sending-messages">Sending messages</a><a href="#events-and-errors">Events and errors</a><a href="#message-handling">Message handling</a><h4>Reference</h4><a href="#context">Context</a><a href="#configuration">Configuration</a><a href="#command-line">Command line</a><a href="#web-dashboard">Web dashboard</a><a href="#dashboard-http-api">Dashboard HTTP API</a><a href="#exports">Exports</a><h4>Project</h4><a href="#security-notice">Security notice</a><a href="#faq-and-troubleshooting">FAQ and troubleshooting</a><a href="#changelog">Changelog</a><a href="#license">License</a></aside><main><section id="introduction"><h2>Introduction</h2><p>botify-wa is a WhatsApp bot framework for Node.js 20 or later. It runs on a vendored copy of the Baileys protocol library and adds:</p>
+<ul>
+<li>Command routing with sub-commands, aliases, cooldowns and permissions</li>
+<li>Middleware and a plugin loader</li>
+<li>A terminal interface and an optional local web dashboard</li>
+<li>Rate limiting for outgoing messages</li>
+</ul>
+<blockquote>
+<p>This project is not affiliated with or endorsed by WhatsApp or Meta. It uses an unofficial protocol, and WhatsApp may restrict or ban accounts that use it.</p>
+</blockquote></section><section id="requirements"><h2>Requirements</h2><ul>
+<li>Node.js 20 or later</li>
+<li>Git, because the <code>libsignal</code> dependency is installed from a Git repository</li>
+<li>Optional: <code>ffmpeg</code> on your <code>PATH</code> for video thumbnails</li>
+</ul></section><section id="installation"><h2>Installation</h2><pre><code class="language-bash">npm install botify-wa
+</code></pre>
+<p>Optional packages:</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Package</th>
+<th>Used for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>sharp</code> or <code>jimp</code></td>
+<td>Image thumbnails and stickers</td>
+</tr>
+<tr>
+<td><code>link-preview-js</code></td>
+<td>Link previews</td>
+</tr>
+<tr>
+<td><code>audio-decode</code></td>
+<td>Voice note waveforms</td>
+</tr>
+</tbody>
+</table></div></section><section id="quick-start"><h2>Quick start</h2><p>To generate a new project with a <code>config.bt</code> file and example plugins:</p>
+<pre><code class="language-bash">npx botify-wa build my-bot
+cd my-bot
+npm install
+npm start
+</code></pre>
+<p>Or add the library to an existing ES module project:</p>
+<pre><code class="language-js">import { Bot } from &quot;botify-wa&quot;;
+
+const bot = new Bot({ prefix: &quot;!&quot; });
+
+bot.command(&quot;ping&quot;, async (ctx) =&gt; {
+  await ctx.reply(&quot;pong&quot;);
+}, { description: &quot;Check that the bot is running&quot; });
+
+await bot.start();
+</code></pre>
+<p>On the first run, scan the QR code from WhatsApp under <strong>Linked devices</strong>. The session is saved in <code>./session</code>. Anyone who has this folder can use your account, so keep it out of version control.</p></section><section id="commands"><h2>Commands</h2><p><code>bot.command(name, handler, options)</code> registers a command.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Type</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>aliases</code></td>
+<td><code>string[]</code></td>
+<td>Other names for the command</td>
+</tr>
+<tr>
+<td><code>description</code></td>
+<td><code>string</code></td>
+<td>Shown in command lists</td>
+</tr>
+<tr>
+<td><code>category</code></td>
+<td><code>string</code></td>
+<td>Group name used in command lists</td>
+</tr>
+<tr>
+<td><code>cooldown</code></td>
+<td><code>number</code></td>
+<td>Milliseconds between uses, per sender</td>
+</tr>
+<tr>
+<td><code>owner</code></td>
+<td><code>boolean</code></td>
+<td>Only JIDs listed in <code>owners</code></td>
+</tr>
+<tr>
+<td><code>admin</code></td>
+<td><code>boolean</code></td>
+<td>Only group admins</td>
+</tr>
+</tbody>
+</table></div>
+<p>Sub-commands are chained with <code>.sub()</code>. They inherit <code>owner</code>, <code>admin</code> and <code>cooldown</code> from their parent.</p>
+<pre><code class="language-js">bot.command(&quot;admin&quot;, async (ctx) =&gt; {
+  await ctx.reply(&quot;Usage: !admin ping&quot;);
+}, { admin: true })
+  .sub(&quot;ping&quot;, async (ctx) =&gt; ctx.reply(&quot;pong, admin&quot;));
+</code></pre>
+<p>Middleware added with <code>bot.use(fn)</code> runs after the built-in logger, anti-spam, permission and cooldown middleware. Return <code>false</code> to stop the command.</p></section><section id="plugins"><h2>Plugins</h2><p>A plugin is a <code>.js</code> file that exports a default function receiving the bot.</p>
+<pre><code class="language-js">// plugins/info.js
+export default function (bot) {
+  bot.command(&quot;info&quot;, async (ctx) =&gt; {
+    await ctx.reply(`Sender: ${ctx.pushName}\nChat: ${await ctx.describeChat()}`);
+  });
+}
+</code></pre>
+<pre><code class="language-js">import { Bot, loadPlugins } from &quot;botify-wa&quot;;
+
+const bot = new Bot();
+await loadPlugins(bot, &quot;./plugins&quot;, { recursive: true });
+await bot.start();
+</code></pre>
+<p>Subfolders are only scanned when <code>recursive</code> is <code>true</code>.</p></section><section id="sending-messages"><h2>Sending messages</h2><p>All of these are called on <code>ctx</code> inside a handler.</p>
+<h3>Text and media</h3>
+<pre><code class="language-js">await ctx.reply(&quot;Quoted reply&quot;);
+await ctx.send({ text: &quot;Plain message&quot; });
+await ctx.sendImage(&quot;https://placehold.co/600x400.jpg&quot;, { caption: &quot;An image&quot; });
+await ctx.sendAudio(&quot;./voice.mp3&quot;, { ptt: true });
+await ctx.sendDocument(Buffer.from(&quot;hello&quot;), { fileName: &quot;hello.txt&quot;, mimetype: &quot;text/plain&quot; });
+</code></pre>
+<h3>Buttons and lists</h3>
+<pre><code class="language-js">await ctx.sendButtons({ title: &quot;Choose one&quot;, footer: &quot;botify-wa&quot; }, [
+  { type: &quot;reply&quot;, text: &quot;Ping&quot;, id: &quot;!ping&quot; },
+  { type: &quot;url&quot;, text: &quot;Website&quot;, url: &quot;https://example.com&quot; },
+  { type: &quot;copy&quot;, text: &quot;Copy code&quot;, code: &quot;ABC123&quot; },
+]);
+
+await ctx.sendListMenu({ title: &quot;Menu&quot;, buttonText: &quot;Open&quot; }, [
+  { title: &quot;General&quot;, rows: [{ title: &quot;Ping&quot;, id: &quot;!ping&quot; }] },
+]);
+</code></pre>
+<p>A button or list row whose <code>id</code> starts with your prefix runs that command when tapped.</p>
+<h3>Poll, location and contact</h3>
+<pre><code class="language-js">await ctx.sendPoll({ name: &quot;Lunch?&quot;, options: [&quot;Yes&quot;, &quot;No&quot;], selectableCount: 1 });
+await ctx.sendLocation({ latitude: -6.2, longitude: 106.8166, name: &quot;Jakarta&quot; });
+await ctx.sendContact({ name: &quot;Support&quot;, number: &quot;628123456789&quot; });
+</code></pre>
+<p>Some interactive message types may not display on every WhatsApp client.</p></section><section id="events-and-errors"><h2>Events and errors</h2><div class="tw"><table>
+<thead>
+<tr>
+<th>Event</th>
+<th>Arguments</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ready</code></td>
+<td><code>sock</code></td>
+</tr>
+<tr>
+<td><code>qr</code></td>
+<td><code>qr</code></td>
+</tr>
+<tr>
+<td><code>message</code></td>
+<td><code>ctx</code></td>
+</tr>
+<tr>
+<td><code>unknownCommand</code></td>
+<td><code>ctx</code></td>
+</tr>
+<tr>
+<td><code>cooldown</code></td>
+<td><code>ctx</code>, <code>remainingMs</code></td>
+</tr>
+<tr>
+<td><code>noPermission</code></td>
+<td><code>ctx</code>, <code>"owner"</code> or <code>"admin"</code></td>
+</tr>
+<tr>
+<td><code>disconnect</code></td>
+<td><code>{ statusCode, willReconnect, reconnectDelayMs, attempt, reason }</code></td>
+</tr>
+</tbody>
+</table></div>
+<pre><code class="language-js">bot.on(&quot;ready&quot;, () =&gt; console.log(&quot;Connected&quot;));
+
+bot.onError(async (error, ctx) =&gt; {
+  console.error(error);
+  await ctx?.reply(&quot;Something went wrong.&quot;);
+});
+</code></pre>
+<p><code>ctx</code> is <code>null</code> for errors that do not come from a message. The underlying socket is available as <code>bot.sock</code>.</p></section><section id="message-handling"><h2>Message handling</h2><ul>
+<li>Messages from different chats run concurrently (16 by default). Messages from the same chat run in order.</li>
+<li>Each chat queues up to 25 messages; extra messages are dropped. A task that exceeds 30 seconds is reported as an error, but the handler is not cancelled.</li>
+<li>Messages older than 60 seconds, duplicates, status updates and broadcasts are ignored.</li>
+<li>Messages sent by the bot's own account are processed unless <code>ignoreFromMe</code> is <code>true</code>.</li>
+<li>Sends through <code>bot.sock.sendMessage</code> are rate limited: 35 per minute, bursts of 6, and 550 ms plus up to 350 ms of random delay per chat. This covers <code>reply</code>, <code>send</code> and most <code>ctx</code> send methods. <strong>Rich content methods and <code>sendStatusMention</code> are not rate limited.</strong></li>
+<li>The bot reconnects with exponential backoff, up to 12 attempts. It does not reconnect after status codes 401, 403, 411, 440 or 500.</li>
+</ul>
+<p>Rate limiting does not guarantee that an account will not be banned.</p></section><section id="context"><h2>Context</h2><p>Handlers receive a <code>ctx</code> object for the incoming message.</p>
+<h3>Properties</h3>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Group</th>
+<th>Properties</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Sender and chat</td>
+<td><code>from</code>, <code>sender</code>, <code>senderPn</code>, <code>senderLid</code>, <code>senderNumber</code>, <code>pushName</code>, <code>chatType</code>, <code>isGroup</code>, <code>isOwner</code>, <code>fromMe</code>, <code>botJid</code>, <code>botLid</code></td>
+</tr>
+<tr>
+<td>Message</td>
+<td><code>id</code>, <code>timestamp</code>, <code>type</code>, <code>text</code>, <code>command</code>, <code>subcommand</code>, <code>args</code>, <code>mentions</code>, <code>quoted</code>, <code>repliedToBot</code>, <code>isForwarded</code>, <code>forwardingScore</code>, <code>expiration</code></td>
+</tr>
+<tr>
+<td>Media</td>
+<td><code>isMedia</code>, <code>mimetype</code>, <code>caption</code>, <code>fileName</code>, <code>isPtt</code>, <code>isViewOnce</code>, <code>isAnimatedSticker</code></td>
+</tr>
+<tr>
+<td>Set by message type</td>
+<td><code>location</code>, <code>contact</code>, <code>contacts</code>, <code>poll</code>, <code>buttonReply</code>, <code>listReply</code>, <code>groupInvite</code>, <code>protocol</code></td>
+</tr>
+</tbody>
+</table></div>
+<h3>Methods</h3>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Group</th>
+<th>Methods</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Text</td>
+<td><code>reply</code>, <code>send</code>, <code>sendCard</code> (requires <code>url</code>)</td>
+</tr>
+<tr>
+<td>Media</td>
+<td><code>sendImage</code>, <code>sendVideo</code>, <code>sendAudio</code>, <code>sendDocument</code>, <code>sendSticker</code>, <code>sendStickerPack</code>, <code>sendAlbum</code></td>
+</tr>
+<tr>
+<td>Interactive</td>
+<td><code>sendButtons</code>, <code>sendListMenu</code>, <code>sendButtonLocation</code>, <code>sendPoll</code>, <code>sendPollResult</code></td>
+</tr>
+<tr>
+<td>Other content</td>
+<td><code>sendContact</code>, <code>sendLocation</code>, <code>sendEvent</code>, <code>sendProduct</code>, <code>sendPayment</code>, <code>sendStatusMention</code></td>
+</tr>
+<tr>
+<td>Rich content</td>
+<td><code>sendTable</code>, <code>sendTableV2</code>, <code>sendRichList</code>, <code>sendCodeBlock</code>, <code>sendCodeBlockV2</code>, <code>sendLink</code>, <code>sendLinkV2</code>, <code>sendRichMessage</code></td>
+</tr>
+<tr>
+<td>Actions</td>
+<td><code>download</code>, <code>saveMedia</code>, <code>react</code>, <code>removeReaction</code>, <code>edit</code>, <code>editMessage</code>, <code>delete</code>, <code>deleteMessage</code>, <code>pin</code>, <code>unpin</code>, <code>star</code>, <code>forward</code>, <code>isMentioned</code></td>
+</tr>
+<tr>
+<td>Group</td>
+<td><code>isGroupAdmin</code>, <code>isBotAdmin</code>, <code>groupAdmins</code>, <code>getGroupName</code>, <code>describeChat</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Some interactive and rich message types may not display on every WhatsApp client.</p></section><section id="configuration"><h2>Configuration</h2><p>Options can be passed to <code>new Bot()</code> or set in a <code>config.bt</code> file in the working directory. Options passed in code take priority.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th><code>new Bot()</code> option</th>
+<th><code>config.bt</code> key</th>
+<th>Default</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>prefix</code></td>
+<td><code>[bot] prefix</code></td>
+<td><code>"!"</code></td>
+</tr>
+<tr>
+<td><code>sessionPath</code></td>
+<td><code>[bot] session_path</code></td>
+<td><code>"./session"</code></td>
+</tr>
+<tr>
+<td><code>logLevel</code></td>
+<td><code>[bot] log_level</code></td>
+<td><code>"error"</code></td>
+</tr>
+<tr>
+<td><code>printQR</code></td>
+<td><code>[bot] print_qr</code></td>
+<td><code>true</code></td>
+</tr>
+<tr>
+<td><code>owners</code></td>
+<td><code>[bot] owners</code></td>
+<td><code>[]</code></td>
+</tr>
+<tr>
+<td><code>concurrency</code></td>
+<td><code>[bot] concurrency</code></td>
+<td><code>16</code></td>
+</tr>
+<tr>
+<td><code>ignoreOldMessages</code></td>
+<td><code>[bot] ignore_old_messages</code></td>
+<td><code>true</code></td>
+</tr>
+<tr>
+<td><code>maxMessageAgeSec</code></td>
+<td><code>[bot] max_message_age_sec</code></td>
+<td><code>60</code></td>
+</tr>
+<tr>
+<td><code>ignoreFromMe</code></td>
+<td><code>[bot] ignore_from_me</code></td>
+<td><code>false</code></td>
+</tr>
+<tr>
+<td><code>reconnectBaseDelay</code></td>
+<td><code>[reconnect] base_delay</code></td>
+<td><code>1000</code></td>
+</tr>
+<tr>
+<td><code>reconnectMaxDelay</code></td>
+<td><code>[reconnect] max_delay</code></td>
+<td><code>30000</code></td>
+</tr>
+<tr>
+<td><code>maxReconnectAttempts</code></td>
+<td><code>[reconnect] max_attempts</code></td>
+<td><code>12</code></td>
+</tr>
+<tr>
+<td><code>defaultCooldown</code></td>
+<td><code>[cooldown] default</code></td>
+<td><code>0</code></td>
+</tr>
+<tr>
+<td><code>cooldownMessage</code></td>
+<td><code>[cooldown] message</code></td>
+<td>none (silent)</td>
+</tr>
+<tr>
+<td><code>antiSpam.enabled</code></td>
+<td><code>[anti_spam] enabled</code></td>
+<td><code>false</code></td>
+</tr>
+<tr>
+<td><code>antiSpam.windowMs</code></td>
+<td><code>[anti_spam] window_ms</code></td>
+<td><code>5000</code></td>
+</tr>
+<tr>
+<td><code>antiSpam.maxMessages</code></td>
+<td><code>[anti_spam] max_messages</code></td>
+<td><code>5</code></td>
+</tr>
+<tr>
+<td><code>rateLimit.enabled</code></td>
+<td><code>[rate_limit] enabled</code></td>
+<td><code>true</code></td>
+</tr>
+<tr>
+<td><code>cli.enabled</code></td>
+<td><code>[cli] enabled</code></td>
+<td><code>true</code></td>
+</tr>
+<tr>
+<td><code>cli.interactive</code></td>
+<td><code>[cli] interactive</code></td>
+<td><code>true</code> in a terminal</td>
+</tr>
+<tr>
+<td><code>dashboard.enabled</code></td>
+<td><code>[dashboard] enabled</code></td>
+<td><code>false</code></td>
+</tr>
+<tr>
+<td><code>dashboard.port</code></td>
+<td><code>[dashboard] port</code></td>
+<td><code>3000</code></td>
+</tr>
+<tr>
+<td><code>dashboard.host</code></td>
+<td><code>[dashboard] host</code></td>
+<td><code>"127.0.0.1"</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Projects generated by <code>botify-wa build</code> turn on anti-spam (6 commands per 5 seconds) and the dashboard in their <code>config.bt</code>.</p>
+<p>Owners are full JIDs:</p>
+<pre><code class="language-ini">[bot]
+owners = [&quot;628XXXXXXXXXX@s.whatsapp.net&quot;]
+</code></pre></section><section id="command-line"><h2>Command line</h2><pre><code class="language-bash">npx botify-wa build &lt;name&gt;          # create a project
+npx botify-wa start [--port 3000]   # run with the dashboard, loading ./plugins
+npx botify-wa version
+npx botify-wa help
+</code></pre>
+<p>While the bot runs in an interactive terminal:</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Command</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>/help</code></td>
+<td>List terminal commands</td>
+</tr>
+<tr>
+<td><code>/status</code></td>
+<td>Connection, uptime and memory</td>
+</tr>
+<tr>
+<td><code>/plugins</code></td>
+<td>Registered bot commands</td>
+</tr>
+<tr>
+<td><code>/logs</code></td>
+<td>Last 12 log entries</td>
+</tr>
+<tr>
+<td><code>/qr</code></td>
+<td>Show the pairing QR code again</td>
+</tr>
+<tr>
+<td><code>/dashboard</code></td>
+<td>Dashboard URL</td>
+</tr>
+<tr>
+<td><code>/restart</code></td>
+<td>Reconnect</td>
+</tr>
+<tr>
+<td><code>/clear</code></td>
+<td>Clear the screen</td>
+</tr>
+<tr>
+<td><code>/quit</code></td>
+<td>Stop the bot</td>
+</tr>
+</tbody>
+</table></div></section><section id="web-dashboard"><h2>Web dashboard</h2><pre><code class="language-js">const bot = new Bot({ dashboard: { enabled: true, port: 3000 } });
+</code></pre>
+<p>Open <code>http://127.0.0.1:3000</code> to see the pairing QR code, status, logs and commands, to reconnect, or to send a test message.</p>
+<p><strong>The dashboard has no login.</strong> It only listens on loopback addresses and rejects cross-origin requests, but any program or user on the same machine can use it. Do not expose it through a reverse proxy or tunnel.</p></section><section id="dashboard-http-api"><h2>Dashboard HTTP API</h2><p>The dashboard serves these endpoints on its loopback address. They have no authentication.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Path</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>GET</td>
+<td><code>/api/status</code></td>
+<td>Status, counters, memory and QR code</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/commands</code></td>
+<td>Prefix and commands by category</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/logs</code></td>
+<td>Up to 200 recent log entries</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/events</code></td>
+<td>Server-sent events stream</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/control</code></td>
+<td><code>{"action":"restart"}</code> or <code>{"action":"clearLogs"}</code></td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/send</code></td>
+<td><code>{"to":"628123456789","text":"Hi"}</code></td>
+</tr>
+</tbody>
+</table></div>
+<p><code>POST</code> requests must use <code>Content-Type: application/json</code>. Requests from another origin or host receive <code>403</code>.</p></section><section id="exports"><h2>Exports</h2><pre><code class="language-js">import {
+  Bot, Context, Quoted, PluginManager, loadPlugins,
+  loadConfig, parseConfig, middlewares,
+  downloadMedia, saveMedia, resolveMediaSource, resolveThumbnail,
+  FastLRUCache, PartitionQueue, OutboundRateLimiter,
+  BotifyCLI, WebDashboard, qrToSvg,
+  DisconnectReason, useMultiFileAuthState,
+} from &quot;botify-wa&quot;;
+</code></pre></section><section id="security-notice"><h2>Security notice</h2><ul>
+<li>Versions 1.0.0 and earlier made the connected WhatsApp account follow a channel without asking. The behavior came from upstream code and has been removed.</li>
+<li>Versions 1.1.0 and earlier shipped a dashboard that accepted requests from other websites.</li>
+</ul>
+<p>Use 1.1.1 or later. If you ran 1.0.0 or earlier, check your followed channels and unfollow <code>120363400911374213@newsletter</code> if you do not recognize it.</p></section><section id="faq-and-troubleshooting"><h2>FAQ and troubleshooting</h2><h3>The QR code does not appear</h3>
+<p>A saved session is reused, so no QR code is needed. To pair again, stop the bot, delete the <code>./session</code> folder and start it again.</p>
+<h3>The bot stopped reconnecting</h3>
+<p>It stops after 12 attempts, or immediately on status codes 401, 403, 411, 440 and 500. Read the <code>disconnect</code> event to see the code. A 401 means the session was logged out, so pair again.</p>
+<h3>Commands are ignored</h3>
+<p>Check the prefix. Messages older than 60 seconds are skipped. In a new project, anti-spam also drops commands after 6 in 5 seconds.</p>
+<h3><code>npm install</code> fails on libsignal</h3>
+<p><code>libsignal</code> is installed from a Git repository. Install Git and make sure GitHub is reachable.</p>
+<h3>Can my account be banned?</h3>
+<p>Yes. This is an unofficial protocol. Rate limiting does not remove that risk. Avoid bulk or unsolicited messages.</p></section><section id="changelog"><h2>Changelog</h2><h3>1.1.1</h3>
+<ul>
+<li>The dashboard rejects cross-origin requests and foreign host names, and only listens on loopback addresses.</li>
+<li>Dashboard thumbnails must be <code>http</code> or <code>https</code> URLs.</li>
+<li><code>libsignal</code> is pinned to a specific commit.</li>
+<li>Leftover auto-follow code and types were removed.</li>
+</ul>
+<h3>1.1.0</h3>
+<ul>
+<li>The automatic channel follow no longer runs. The dashboard in this version is not protected against cross-site requests.</li>
+</ul>
+<h3>1.0.0 and earlier</h3>
+<ul>
+<li>Do not use. These versions made the connected account follow a channel without asking.</li>
+</ul></section><section id="license"><h2>License</h2><p>MIT. See <a href="https://github.com/hendprw/botify-wa/blob/main/LICENSE">LICENSE</a>. The code in <code>vendor/core/</code> comes from Baileys; its notice is in <a href="https://github.com/hendprw/botify-wa/blob/main/THIRD_PARTY_NOTICES.md">THIRD_PARTY_NOTICES.md</a>.</p></section></main></div><script src="app.js"></script></body></html>
