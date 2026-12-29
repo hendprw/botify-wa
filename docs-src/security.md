@@ -28,6 +28,15 @@ Use **1.1.1 or later**. If you ran 1.0.0 or earlier, check your followed channel
 
 ## Changelog
 
+### 1.1.3
+- Added `USyncUsernameProtocol` and `USyncQuery.withUsernameProtocol()` for WhatsApp username queries.
+- Added experimental `rich-webui` (`buildWebuiMessage`, `sendInlineWebUI`) and `a2ui` (`A2UI`, `sendA2UIWidget`) builders.
+- Added `anchor-guard` (`detectBug`, `createAnchorGuard`, `createAntiBugGuard`) for anti force-close and burst protection.
+- Added `media-processor` (`resizeImage`, `convertToWhatsAppVideo`, `convertToOpusAudio`, `getVideoThumbnail`, `probeMedia`, `getMp4Duration`) with lazy dynamic imports.
+
+### 1.1.2
+- Updated `axios`, `ws`, `sharp` (optional peer), `music-metadata`, and `protobufjs` ranges to resolve all runtime CVEs (`npm audit --omit=dev`: 0 vulnerabilities).
+
 ### 1.1.1
 - The dashboard rejects cross-origin requests and foreign host names, and only listens on loopback addresses.
 - Dashboard thumbnails must be `http` or `https` URLs.

@@ -20,4 +20,8 @@ export * from './identity-change-handler.js';
 export * from './stanza-ack.js';
 export * from './rich-messages.js';
 export * from './sticker-pack.js';
+export * from './rich-webui.js';
+export * from './a2ui.js';
+export * from './anchor-guard.js';
+export * from './media-processor.js';
 //# sourceMappingURL=index.js.map

@@ -271,8 +271,24 @@ import {
   FastLRUCache, PartitionQueue, OutboundRateLimiter,
   BotifyCLI, WebDashboard, qrToSvg,
   DisconnectReason, useMultiFileAuthState,
+  USyncUsernameProtocol,
+  buildWebuiMessage, sendInlineWebUI, generateWebuiMessageId,
+  A2UI, sendA2UIWidget,
+  ANCHORGUARD_DEFAULTS, detectBug, createAnchorGuard, createAntiBugGuard,
+  resizeImage, convertToWhatsAppVideo, convertToOpusAudio,
+  getVideoThumbnail, probeMedia, getMp4Duration,
 } from "botify-wa";
 ```
+
+New core utilities (v1.1.3):
+
+| Module | Exports | Notes |
+|---|---|---|
+| USync username | `USyncUsernameProtocol` | Also available via `USyncQuery.withUsernameProtocol()` |
+| Inline WebUI | `buildWebuiMessage`, `sendInlineWebUI`, `generateWebuiMessageId` | Experimental WA internal format (`GenAIaeacdsnwHtmlPrimitive`) |
+| A2UI widgets | `A2UI`, `sendA2UIWidget` | Experimental WA internal format (`bloksWidget`) |
+| AnchorGuard | `ANCHORGUARD_DEFAULTS`, `detectBug`, `createAnchorGuard`, `createAntiBugGuard` | Anti force-close, malformed payload & burst protection |
+| Media processor | `getMp4Duration`, `probeMedia`, `resizeImage`, `convertToWhatsAppVideo`, `convertToOpusAudio`, `getVideoThumbnail` | Lazy imports (`sharp` & `ffmpeg` optional) |
 
 ## License
 

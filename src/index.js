@@ -50,4 +50,29 @@ export {
   generateRichMessageContent,
   generateUnifiedResponseContent,
   captureUnifiedResponse,
+  // USync username protocol
+  USyncUsernameProtocol,
+  // Rich WebUI (inline HTML)
+  WEBUI_PRIMITIVE_TYPENAME,
+  DEFAULT_BOT_JID,
+  DEFAULT_FORWARD_ORIGIN,
+  WEBUI_MAX_PAYLOAD_BYTES,
+  generateWebuiMessageId,
+  buildWebuiMessage,
+  sendInlineWebUI,
+  // A2UI widgets
+  A2UI,
+  sendA2UIWidget,
+  // AnchorGuard (anti force-close)
+  ANCHORGUARD_DEFAULTS,
+  detectBug,
+  createAnchorGuard,
+  createAntiBugGuard,
+  // Media processor (lazy sharp/fluent-ffmpeg/music-metadata)
+  resizeImage,
+  convertToWhatsAppVideo,
+  convertToOpusAudio,
+  getVideoThumbnail,
+  probeMedia,
+  getMp4Duration,
 } from "../vendor/core/lib/index.js";
