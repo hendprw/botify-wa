@@ -131,6 +131,7 @@ export class Bot {
         enabled: cfg.dashboard?.enabled ?? false,
         port:    cfg.dashboard?.port    ?? 3000,
         host:    cfg.dashboard?.host    ?? "127.0.0.1",
+        token:   cfg.dashboard?.token,
       },
     };
 

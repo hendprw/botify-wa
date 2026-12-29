@@ -9,6 +9,7 @@
  */
 
 import http from "http";
+import crypto from "crypto";
 import { readFileSync } from "fs";
 import { resolve, dirname } from "path";
 import { fileURLToPath } from "url";
@@ -24,15 +25,67 @@ function getDashboardHtml() {
   return cachedDashboardHtml;
 }
 
+function timingSafeTokenEqual(a, b) {
+  if (typeof a !== "string" || typeof b !== "string") return false;
+  const bufA = Buffer.from(a);
+  const bufB = Buffer.from(b);
+  if (bufA.length !== bufB.length) return false;
+  return crypto.timingSafeEqual(bufA, bufB);
+}
+
+function parseCookieHeader(header) {
+  const out = {};
+  if (!header || typeof header !== "string") return out;
+  for (const part of header.split(";")) {
+    const idx = part.indexOf("=");
+    if (idx === -1) continue;
+    const key = part.slice(0, idx).trim();
+    const val = part.slice(idx + 1).trim();
+    if (key) {
+      try {
+        out[key] = decodeURIComponent(val);
+      } catch {
+        out[key] = val;
+      }
+    }
+  }
+  return out;
+}
+
+function renderLoginHtml(errorMsg = "") {
+  const errBlock = errorMsg
+    ? `<p style="color:#f87171;font-size:13px;margin:0 0 12px">${errorMsg}</p>`
+    : "";
+  return `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Botify WA Dashboard — Login</title>
+<style>
+  body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0b1020;color:#e5e7eb;font-family:system-ui,-apple-system,sans-serif}
+  form{width:min(360px,90vw);padding:28px;border-radius:14px;background:#111827;border:1px solid #1f2937;box-shadow:0 20px 50px rgba(0,0,0,.45)}
+  h1{margin:0 0 6px;font-size:20px}p.sub{margin:0 0 18px;font-size:13px;color:#9ca3af}
+  input{width:100%;box-sizing:border-box;padding:10px 12px;border-radius:8px;border:1px solid #374151;background:#0b1020;color:#f9fafb;font-size:14px;margin-bottom:12px}
+  button{width:100%;padding:10px;border:0;border-radius:8px;background:#6366f1;color:#fff;font-weight:600;font-size:14px;cursor:pointer}
+  button:hover{background:#4f46e5}
+</style></head><body>
+<form method="GET" action="/">
+  <h1>Botify WA Dashboard</h1>
+  <p class="sub">Enter your dashboard token to continue.</p>
+  ${errBlock}
+  <input type="password" name="token" placeholder="Dashboard token" required autofocus>
+  <button type="submit">Sign in</button>
+</form></body></html>`;
+}
+
 export class WebDashboard {
   /**
    * @param {import('../Bot.js').Bot} bot
-   * @param {{ port?: number, host?: string }} [opts]
+   * @param {{ port?: number, host?: string, token?: string }} [opts]
    */
   constructor(bot, opts = {}) {
     this.bot = bot;
     this.port = opts.port ?? 3000;
     this.host = opts.host ?? "127.0.0.1";
+    this.token = typeof opts.token === "string" && opts.token.length > 0 ? opts.token : null;
     /** @type {http.Server | null} */
     this.server = null;
     /** @type {Set<http.ServerResponse>} */
@@ -51,9 +104,9 @@ export class WebDashboard {
   async start() {
     if (this.server) return this.url;
 
-    // Dashboard has no login, so it must never be reachable from the network.
-    if (!["127.0.0.1", "localhost", "::1"].includes(this.host)) {
-      throw new Error("Dashboard may only listen on a loopback address.");
+    // Without a token, dashboard has no login so it must never be reachable from the network.
+    if (!this.token && !["127.0.0.1", "localhost", "::1"].includes(this.host)) {
+      throw new Error("Dashboard may only listen on a loopback address unless `token` is configured.");
     }
 
     this.server = http.createServer((req, res) => {
@@ -161,8 +214,9 @@ export class WebDashboard {
     // Block DNS rebinding and cross-site requests from other web pages.
     const host = String(req.headers.host || "");
     const origin = req.headers.origin;
-    const badHost = !/^(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$/i.test(host);
-    const badOrigin = origin !== undefined && origin !== `http://${host}`;
+    const isLoopbackHost = /^(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$/i.test(host);
+    const badHost = !this.token && !isLoopbackHost;
+    const badOrigin = origin !== undefined && origin !== `http://${host}` && origin !== `https://${host}`;
     const badType =
       req.method === "POST" &&
       !String(req.headers["content-type"] || "").toLowerCase().startsWith("application/json");
@@ -174,6 +228,39 @@ export class WebDashboard {
 
     const urlObj = new URL(req.url || "/", `http://${req.headers.host || "localhost"}`);
     const pathname = urlObj.pathname;
+
+    // Optional token authentication (Bearer header, x-botify-token, cookie, or ?token=).
+    if (this.token) {
+      const authHeader = String(req.headers.authorization || "");
+      const bearer = authHeader.toLowerCase().startsWith("bearer ") ? authHeader.slice(7).trim() : "";
+      const headerToken = String(req.headers["x-botify-token"] || "");
+      const queryToken = urlObj.searchParams.get("token") || "";
+      const cookies = parseCookieHeader(req.headers.cookie);
+      const cookieToken = cookies.botify_token || "";
+
+      const candidate = bearer || headerToken || queryToken || cookieToken;
+      const authorized = candidate.length > 0 && timingSafeTokenEqual(candidate, this.token);
+
+      if (queryToken && authorized && req.method === "GET" && pathname === "/") {
+        res.writeHead(302, {
+          "Set-Cookie": `botify_token=${encodeURIComponent(this.token)}; HttpOnly; SameSite=Strict; Path=/`,
+          Location: "/",
+        });
+        res.end();
+        return;
+      }
+
+      if (!authorized) {
+        if (req.method === "GET" && pathname === "/") {
+          res.writeHead(401, { "Content-Type": "text/html; charset=utf-8" });
+          res.end(renderLoginHtml(queryToken ? "Invalid token." : ""));
+          return;
+        }
+        res.writeHead(401, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ error: "Unauthorized" }));
+        return;
+      }
+    }
 
     if (req.method === "GET" && pathname === "/") {
       res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });

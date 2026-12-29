@@ -101,6 +101,7 @@ export function mergeConfig(fileConfig, codeOptions) {
       enabled: dashboardCfg.enabled,
       port: dashboardCfg.port,
       host: dashboardCfg.host,
+      token: dashboardCfg.token,
     },
 
     rateLimit: {

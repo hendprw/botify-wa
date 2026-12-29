@@ -28,6 +28,11 @@ Use **1.1.1 or later**. If you ran 1.0.0 or earlier, check your followed channel
 
 ## Changelog
 
+### 1.2.0
+- Added TypeScript definitions (`types/index.d.ts`) registered via `package.json` `types` and `exports`.
+- Added optional token authentication (`dashboard.token` / `[dashboard] token`) with timing-safe verification, login page, Bearer header, and `HttpOnly; SameSite=Strict` cookie support.
+- Added plugin hot-reload support via `loadPlugins(bot, dir, { watch: true, onReload })`.
+
 ### 1.1.3
 - Added `USyncUsernameProtocol` and `USyncQuery.withUsernameProtocol()` for WhatsApp username queries.
 - Added experimental `rich-webui` (`buildWebuiMessage`, `sendInlineWebUI`) and `a2ui` (`A2UI`, `sendA2UIWidget`) builders.
